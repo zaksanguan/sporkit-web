@@ -33,6 +33,20 @@ const MSG: Record<string, string> = {
   error: 'Something went wrong. Nothing was changed.',
 }
 
+// The seed script's warning flags, in plain words (chips show these, not the code words).
+const FLAG_WORDS: Record<string, string> = {
+  LIST: 'Looks like a list video (many places)',
+  TOUR: 'Looks like a food tour',
+  RECIPE: 'Looks like a recipe',
+  COOKING: 'Looks like a cooking video',
+  MUKBANG: 'Looks like a mukbang',
+  VLOG: 'Looks like a vlog',
+  'OWN-CHANNEL': "The restaurant's own channel",
+  BRANCH: 'A chain: check it is the right branch',
+  'NAME-ONLY': 'Place found by name only',
+  FAR: 'Far from Bangkok (over 80 km)',
+}
+
 function length(sec: number | null): string {
   if (!sec || sec < 0) return 'length unknown'
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
@@ -74,8 +88,8 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
         <b>{it.restaurant_name || '(no restaurant)'}</b>
         <div className="lbl">{it.title || '(no title)'}</div>
         {it.flags.length > 0 ? (
-          <div className="pflags" aria-label="Warning flags">
-            {it.flags.map((f) => <span className="pflag" key={f}>Flag: {f}</span>)}
+          <div className="pflags" aria-label="Warnings">
+            {it.flags.map((f) => <span className="pflag" key={f}>{FLAG_WORDS[f] || f}</span>)}
           </div>
         ) : null}
         <ul className="ylist">
@@ -110,7 +124,7 @@ export default function PendingPage({ items }: { items: PendingItem[] }) {
           Videos from the seed script wait here until you have watched them. Approve puts a video in the feed. Hide keeps it out of the app, and the seed will not bring it back.
         </div>
         <div className="lbl">
-          Flags are warnings, never a reason to hide on their own: LIST, TOUR, RECIPE, COOKING, MUKBANG, VLOG (looks like that kind of video), OWN-CHANNEL (the restaurant&apos;s own channel), BRANCH (a chain, check the branch), NAME-ONLY (found by name only), FAR (outside Bangkok).
+          The boxed warnings come from the seed script. They are never a reason to hide a video on their own: watch it, then decide.
         </div>
       </div>
       <div className="card">
