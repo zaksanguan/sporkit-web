@@ -44,6 +44,14 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
   const [doing, setDoing] = useState<'approve' | 'hide' | null>(null)
   const [note, setNote] = useState('')
   const noTags = it.tags.length === 0
+  // Approve is greyed out when it could only fail; the reason is written on the row.
+  const cannotApprove = !it.restaurant_id
+    ? 'No restaurant yet, so it cannot be approved'
+    : it.restaurant_status === 'closed'
+      ? 'This restaurant is marked closed, so the video cannot go live'
+      : noTags
+        ? 'No cuisine tags yet: tag the restaurant before approving'
+        : ''
   const maps = it.place_id
     ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(it.place_id)}`
     : it.address
@@ -71,7 +79,8 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
           </div>
         ) : null}
         <ul className="ylist">
-          <li>{noTags ? 'No cuisine tags yet: tag the restaurant before approving' : `Tags: ${it.tags.join(', ')}`}</li>
+          {cannotApprove ? <li className="ynote">{cannotApprove}</li> : null}
+          <li>{noTags ? 'Tags: none' : `Tags: ${it.tags.join(', ')}`}</li>
           <li>
             {it.address || '(no address)'}
             {maps ? <> · <a className="plink" href={maps} target="_blank" rel="noopener noreferrer">Open in Maps</a></> : null}
@@ -85,7 +94,7 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
       <div className="yside">
         <a className="ybtn" href={`https://youtu.be/${it.youtube_video_id}`} target="_blank" rel="noopener noreferrer">Watch</a>
         <button className="ybtn" onClick={() => go(false)} disabled={busy}>{busy && doing === 'hide' ? 'Hiding...' : 'Hide'}</button>
-        <button className="ybtn yprim" onClick={() => go(true)} disabled={busy}>{busy && doing === 'approve' ? 'Approving...' : 'Approve'}</button>
+        <button className="ybtn yprim" onClick={() => go(true)} disabled={busy || !!cannotApprove}>{busy && doing === 'approve' ? 'Approving...' : 'Approve'}</button>
       </div>
     </div>
   )
