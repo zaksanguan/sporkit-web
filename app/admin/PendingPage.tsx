@@ -1,0 +1,116 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { reviewPending } from './actions'
+
+// One row from the database function admin_pending_list (supabase/sql/admin_pending_videos.sql).
+export type PendingItem = {
+  video_id: string
+  youtube_video_id: string
+  title: string | null
+  restaurant_id: string | null
+  restaurant_name: string | null
+  restaurant_status: string | null
+  tags: string[]
+  address: string | null
+  place_id: string | null
+  channel: string | null
+  duration: number | null
+  views: number | null
+  live_videos: number
+  flags: string[]
+  note: string | null
+  saved_at: string
+}
+
+const MSG: Record<string, string> = {
+  not_found: 'That video was not found.',
+  not_pending: 'That video is not waiting any more, so nothing was changed.',
+  no_restaurant: 'This video has no restaurant yet, so it cannot be approved.',
+  restaurant_closed: 'This restaurant is marked closed, so the video cannot go live.',
+  no_tags: 'The restaurant has no cuisine tags. Tag it first, then approve.',
+  error: 'Something went wrong. Nothing was changed.',
+}
+
+function length(sec: number | null): string {
+  if (!sec || sec < 0) return 'length unknown'
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+}
+
+function Row({ it, first }: { it: PendingItem; first: boolean }) {
+  const router = useRouter()
+  const [busy, start] = useTransition()
+  const [doing, setDoing] = useState<'approve' | 'hide' | null>(null)
+  const [note, setNote] = useState('')
+  const noTags = it.tags.length === 0
+  const maps = it.place_id
+    ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(it.place_id)}`
+    : it.address
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.address)}`
+      : null
+
+  function go(approve: boolean) {
+    setNote('')
+    setDoing(approve ? 'approve' : 'hide')
+    start(async () => {
+      const r = await reviewPending(it.video_id, approve)
+      if (MSG[r.result]) setNote(MSG[r.result])
+      router.refresh()
+    })
+  }
+
+  return (
+    <div className="yrow prow" style={first ? { borderTop: 0 } : undefined}>
+      <div className="ymain">
+        <b>{it.restaurant_name || '(no restaurant)'}</b>
+        <div className="lbl">{it.title || '(no title)'}</div>
+        {it.flags.length > 0 ? (
+          <div className="pflags" aria-label="Warning flags">
+            {it.flags.map((f) => <span className="pflag" key={f}>Flag: {f}</span>)}
+          </div>
+        ) : null}
+        <ul className="ylist">
+          <li>{noTags ? 'No cuisine tags yet: tag the restaurant before approving' : `Tags: ${it.tags.join(', ')}`}</li>
+          <li>
+            {it.address || '(no address)'}
+            {maps ? <> · <a className="plink" href={maps} target="_blank" rel="noopener noreferrer">Open in Maps</a></> : null}
+          </li>
+          <li>{it.channel || '(unknown channel)'} · {length(it.duration)} · {(it.views ?? 0).toLocaleString('en-US')} views</li>
+          <li>The restaurant already has {it.live_videos} live video{it.live_videos === 1 ? '' : 's'}</li>
+          {it.note ? <li>{it.note}</li> : null}
+        </ul>
+        {note ? <div className="lbl ynote">{note}</div> : null}
+      </div>
+      <div className="yside">
+        <a className="ybtn" href={`https://youtu.be/${it.youtube_video_id}`} target="_blank" rel="noopener noreferrer">Watch</a>
+        <button className="ybtn" onClick={() => go(false)} disabled={busy}>{busy && doing === 'hide' ? 'Hiding...' : 'Hide'}</button>
+        <button className="ybtn yprim" onClick={() => go(true)} disabled={busy}>{busy && doing === 'approve' ? 'Approving...' : 'Approve'}</button>
+      </div>
+    </div>
+  )
+}
+
+export default function PendingPage({ items }: { items: PendingItem[] }) {
+  return (
+    <div>
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="hd"><span className="ttl"><b>Pending videos</b></span></div>
+        <div className="big">{items.length === 0 ? 'None waiting' : `${items.length} waiting`}</div>
+        <div className="lbl">
+          Videos from the seed script wait here until you have watched them. Approve puts a video in the feed. Hide keeps it out of the app, and the seed will not bring it back.
+        </div>
+        <div className="lbl">
+          Flags are warnings, never a reason to hide on their own: LIST, TOUR, RECIPE, COOKING, MUKBANG, VLOG (looks like that kind of video), OWN-CHANNEL (the restaurant&apos;s own channel), BRANCH (a chain, check the branch), NAME-ONLY (found by name only), FAR (outside Bangkok).
+        </div>
+      </div>
+      <div className="card">
+        {items.length === 0 ? (
+          <div className="lbl">Nothing waiting. New videos appear here after a seed run.</div>
+        ) : (
+          items.map((it, i) => <Row key={it.video_id} it={it} first={i === 0} />)
+        )}
+      </div>
+    </div>
+  )
+}

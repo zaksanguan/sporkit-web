@@ -114,6 +114,7 @@
 .adm .tab .bd{display:inline-block;min-width:22px;height:22px;line-height:22px;margin-left:8px;padding:0 6px;border-radius:11px;font-size:14px;font-weight:700;text-align:center;vertical-align:middle}
 .adm .tab .bd-a{background:#E34948;color:#fff}
 .adm .tab .bd-w{background:#FFD700;color:#1d1d1b}
+.adm .tab .bd-n{background:var(--bg-neutral);color:var(--text-primary)}
 
 .adm .tab{width:176px;min-width:0;padding:10px 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .adm .tab .bd{margin-left:0}
@@ -157,3 +158,12 @@
 .adm .ybtn:disabled{opacity:.5;cursor:default}
 .adm .ylist{list-style:disc;margin:2px 0 0;padding-left:20px;font-size:14px;color:var(--text-secondary)}
 .adm .ylist li{display:list-item;margin-top:2px;overflow-wrap:anywhere}
+
+/* Three tabs: share the width instead of a fixed 176px each, so they fit a phone. */
+.adm .nav.n3{flex:1 1 320px;max-width:520px}
+.adm .nav.n3 .tab{flex:1 1 0;width:auto;min-width:0;padding:10px 6px}
+/* Pending videos page */
+.adm .prow .yside{flex-wrap:wrap}
+.adm .pflags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.adm .pflag{font-size:13px;font-weight:600;padding:2px 8px;border:1px solid var(--border-strong);border-radius:6px;color:var(--text-primary)}
+.adm .plink{color:#FF8C00;font-weight:600;text-decoration:none;white-space:nowrap}
