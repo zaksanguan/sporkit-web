@@ -105,3 +105,15 @@ export async function setYoutubeHidden(videoId: string, hide: boolean): Promise<
   if (error || typeof data !== 'string') return { result: 'error' }
   return { result: data }
 }
+
+// Approve / Hide a seeded YouTube video that is waiting for review (admin step 8, issue #14).
+// Server-side function supabase/sql/admin_pending_videos.sql (service role only). It only touches videos that are
+// still "pending" and came from YouTube. Results: approved | hidden | not_found | not_pending | no_restaurant |
+// restaurant_closed | no_tags | error.
+export async function reviewPending(videoId: string, approve: boolean): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof videoId !== 'string' || !UUID.test(videoId)) return { result: 'not_found' }
+  const { data, error } = await supabaseAdmin().rpc('admin_review_pending', { p_video_id: videoId, p_approve: !!approve })
+  if (error || typeof data !== 'string') return { result: 'error' }
+  return { result: data }
+}

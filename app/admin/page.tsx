@@ -4,6 +4,7 @@ import Shell from './Shell'
 import { loadUserStats, parsePeriod } from './userStats'
 import type { Snapshot } from './status'
 import type { YoutubeItem } from './YoutubePage'
+import type { PendingItem } from './PendingPage'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,5 +18,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     .order('title')
   // Broken YouTube videos (still live) and the ones hidden from this page; empty if the list cannot be read.
   const yt = await supabaseAdmin().rpc('admin_youtube_list')
-  return <Shell snapshots={(data ?? []) as Snapshot[]} stats={stats} youtube={(yt.error ? [] : yt.data ?? []) as YoutubeItem[]} />
+  // Seeded YouTube videos waiting for approval; empty if the list cannot be read (for example before the SQL was run).
+  const pend = await supabaseAdmin().rpc('admin_pending_list')
+  return <Shell snapshots={(data ?? []) as Snapshot[]} stats={stats} youtube={(yt.error ? [] : yt.data ?? []) as YoutubeItem[]} pending={(pend.error ? [] : pend.data ?? []) as PendingItem[]} />
 }

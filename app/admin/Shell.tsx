@@ -7,6 +7,7 @@ import { logout, refreshNow } from './actions'
 import { adviceFor, topText } from './advice'
 import BunnyPage from './BunnyPage'
 import YoutubePage, { type YoutubeItem } from './YoutubePage'
+import PendingPage, { type PendingItem } from './PendingPage'
 import UsersPanel from './UsersPanel'
 import type { UserStats } from './userStats'
 import { CARD_CLASS, LOGOS, PLAIN_LOGOS, StatusPill, type Level, type Snapshot } from './status'
@@ -14,7 +15,7 @@ import { CARD_CLASS, LOGOS, PLAIN_LOGOS, StatusPill, type Level, type Snapshot }
 // Phosphor ArrowClockwise (bold), same icon set as the app.
 const REFRESH = 'M244 56v48a12 12 0 0 1-12 12h-48a12 12 0 1 1 0-24h17.1l-19-17.38c-.13-.12-.26-.24-.38-.37A76 76 0 1 0 127 204h1a75.53 75.53 0 0 0 52.15-20.72 12 12 0 0 1 16.49 17.45A99.45 99.45 0 0 1 128 228h-1.37a100 100 0 1 1 71.88-170.94L220 76.72V56a12 12 0 0 1 24 0'
 
-type Tab = 'server' | 'client'
+type Tab = 'server' | 'client' | 'videos'
 const STALE_MIN = 15 // the checker runs every 5 min; 15 min of silence means it stopped
 
 function ago(ms: number): string {
@@ -25,7 +26,7 @@ function ago(ms: number): string {
   return h < 24 ? `${h} h ago` : `${Math.floor(h / 24)} d ago`
 }
 
-export default function Shell({ snapshots, stats, youtube }: { snapshots: Snapshot[]; stats: UserStats; youtube: YoutubeItem[] }) {
+export default function Shell({ snapshots, stats, youtube, pending: pendingVideos }: { snapshots: Snapshot[]; stats: UserStats; youtube: YoutubeItem[]; pending: PendingItem[] }) {
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('client')
   const [view, setView] = useState<'bunny' | 'youtube' | null>(null)
@@ -132,7 +133,7 @@ export default function Shell({ snapshots, stats, youtube }: { snapshots: Snapsh
     <div className="wrap">
       <div className="hdr">
         <AdminLogo />
-        <nav className="nav" aria-label="Dashboard">
+        <nav className="nav n3" aria-label="Dashboard">
           <button className={'tab' + (tab === 'client' ? ' on' : '')} onClick={() => setTab('client')}>
             Users
             {stats.health.claims + stats.health.reports > 0 ? <span className={'bd ' + (stats.health.level === 'act' ? 'bd-a' : 'bd-w')} aria-label={`${stats.health.claims + stats.health.reports} waiting for you`}>{stats.health.claims + stats.health.reports}</span> : null}
@@ -142,11 +143,15 @@ export default function Shell({ snapshots, stats, youtube }: { snapshots: Snapsh
             {act.length > 0 ? <span className="bd bd-a" aria-label={`${act.length} need action`}>{act.length}</span> : null}
             {watch.length > 0 ? <span className="bd bd-w" aria-label={`${watch.length} to watch`}>{watch.length}</span> : null}
           </button>
+          <button className={'tab' + (tab === 'videos' ? ' on' : '')} onClick={() => setTab('videos')}>
+            Videos
+            {pendingVideos.length > 0 ? <span className="bd bd-n" aria-label={`${pendingVideos.length} waiting for review`}>{pendingVideos.length}</span> : null}
+          </button>
         </nav>
       </div>
       <div className="upd">
         <span className="ptw">
-          <span className="pt">{tab === 'server' ? 'Status summary' : 'User activity summary'}</span>
+          <span className="pt">{tab === 'server' ? 'Status summary' : tab === 'videos' ? 'Video review' : 'User activity summary'}</span>
           {tab === 'server' && checker ? (
             <StatusPill
               level={checkerStopped ? 'act' : 'fine'}
@@ -223,6 +228,8 @@ export default function Shell({ snapshots, stats, youtube }: { snapshots: Snapsh
             )}
           </>
         )
+      ) : tab === 'videos' ? (
+        <PendingPage items={pendingVideos} />
       ) : (
         <UsersPanel s={stats} />
       )}
