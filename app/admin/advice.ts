@@ -14,7 +14,7 @@ const ADVICE: Record<string, Entry> = {
   },
   youtube_videos: {
     watch: {
-      why: 'Some YouTube videos no longer play (deleted, private, blocked in Thailand, age-restricted or embedding switched off), or the daily check is late. People would see a dead screen.',
+      why: 'Some videos no longer play (YouTube: deleted, private, blocked in Thailand, age-restricted or embedding switched off. In-app uploads: the file is missing on Bunny), or the daily check is late. People would see a dead screen.',
       steps: ['Press View details on the YouTube videos card.', 'Watch each video, then press Hide on the ones that do not play. Sporks stay, and Unhide brings a video back.'],
     },
   },
