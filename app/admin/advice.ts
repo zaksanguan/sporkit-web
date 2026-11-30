@@ -6,6 +6,12 @@ export type Advice = { why: string; steps: string[] }
 type Entry = { watch?: Advice; act?: Advice }
 
 const ADVICE: Record<string, Entry> = {
+  restaurant_checks: {
+    watch: {
+      why: 'The weekly Google check found restaurants that Google says are closed, temporarily closed, reopened or gone, or the weekly check is late. Nothing changes until you decide.',
+      steps: ['Press View details on the Restaurants card.', 'Open each restaurant on Google Maps to confirm, then press Mark closed, Mark temporarily closed or Reopen. If Google is wrong, press It is open, ignore.'],
+    },
+  },
   youtube_videos: {
     watch: {
       why: 'Some YouTube videos no longer play (deleted, private, blocked in Thailand, age-restricted or embedding switched off), or the daily check is late. People would see a dead screen.',

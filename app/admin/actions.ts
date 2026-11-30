@@ -106,6 +106,19 @@ export async function setYoutubeHidden(videoId: string, hide: boolean): Promise<
   return { result: data }
 }
 
+// Restaurants page (issue #15): act on a row of the weekly Google check. Server-side function supabase/sql/place_admin.sql
+// (service role only). Actions: close | temp_close | reopen | dismiss. Results: closed | temp_closed | reopened | dismissed |
+// not_found | wrong_state | error. Closing hides the restaurant's videos in the app; sporks, History and Bites stay.
+const PLACE_ACTIONS = new Set(['close', 'temp_close', 'reopen', 'dismiss'])
+export async function setRestaurantState(restaurantId: string, action: string): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof restaurantId !== 'string' || !UUID.test(restaurantId)) return { result: 'not_found' }
+  if (typeof action !== 'string' || !PLACE_ACTIONS.has(action)) return { result: 'error' }
+  const { data, error } = await supabaseAdmin().rpc('admin_set_restaurant_state', { p_restaurant_id: restaurantId, p_action: action })
+  if (error || typeof data !== 'string') return { result: 'error' }
+  return { result: data }
+}
+
 // Approve / Hide a seeded YouTube video that is waiting for review (admin step 8, issue #14).
 // Server-side function supabase/sql/admin_pending_videos.sql (service role only). It only touches videos that are
 // still "pending" and came from YouTube. Results: approved | hidden | not_found | not_pending | no_restaurant |
