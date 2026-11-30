@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { reviewPending } from './actions'
+import { reviewPending, setRestaurantTags } from './actions'
 
 // One row from the database function admin_pending_list (supabase/sql/admin_pending_videos.sql).
 export type PendingItem = {
@@ -30,8 +30,13 @@ const MSG: Record<string, string> = {
   no_restaurant: 'This video has no restaurant yet, so it cannot be approved.',
   restaurant_closed: 'This restaurant is marked closed, so the video cannot go live.',
   no_tags: 'The restaurant has no cuisine tags. Tag it first, then approve.',
+  already_tagged: 'This restaurant already has tags. Refresh the page.',
+  invalid: 'Pick 1 to 5 tags from the list.',
   error: 'Something went wrong. Nothing was changed.',
 }
+
+// The approved cuisine tags (same list as the app and supabase/sql/admin_restaurant_tags.sql).
+const CUISINES = ['Thai', 'Japanese', 'Korean', 'Chinese', 'Italian', 'French', 'Western', 'Indian', 'Middle Eastern', 'African', 'Soul Food', 'Fusion', 'Street food', 'Buffet', 'Mexican', 'Vietnamese', 'Filipino', 'Mediterranean', 'Cafe', 'Michelin', 'Fine dining', 'Other']
 
 // The seed script's warning flags, in plain words (chips show these, not the code words).
 const FLAG_WORDS: Record<string, string> = {
@@ -58,6 +63,8 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
   const [doing, setDoing] = useState<'approve' | 'hide' | null>(null)
   const [note, setNote] = useState('')
   const noTags = it.tags.length === 0
+  const [picked, setPicked] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
   // Approve is greyed out when it could only fail; the reason is written on the row.
   const cannotApprove = !it.restaurant_id
     ? 'No restaurant yet, so it cannot be approved'
@@ -78,6 +85,21 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
     start(async () => {
       const r = await reviewPending(it.video_id, approve)
       if (MSG[r.result]) setNote(MSG[r.result])
+      router.refresh()
+    })
+  }
+
+  function toggle(t: string) {
+    setPicked((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : cur.length >= 5 ? cur : [...cur, t]))
+  }
+  function saveTags() {
+    if (!it.restaurant_id) return
+    setNote('')
+    setSaving(true)
+    start(async () => {
+      const r = await setRestaurantTags(it.restaurant_id as string, picked)
+      if (MSG[r.result]) setNote(MSG[r.result])
+      setSaving(false)
       router.refresh()
     })
   }
@@ -103,6 +125,17 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
           <li>The restaurant already has {it.live_videos} live video{it.live_videos === 1 ? '' : 's'}</li>
           {it.note ? <li>{it.note}</li> : null}
         </ul>
+        {noTags && it.restaurant_id && it.restaurant_status !== 'closed' ? (
+          <div className="tagpick">
+            <div className="lbl">Tag {it.restaurant_name || 'this restaurant'} (pick up to 5), then approve:</div>
+            <div className="tagchips">
+              {CUISINES.map((t) => (
+                <button key={t} type="button" className={'tagchip' + (picked.includes(t) ? ' on' : '')} onClick={() => toggle(t)} disabled={busy}>{t}</button>
+              ))}
+            </div>
+            <button className="ybtn" onClick={saveTags} disabled={busy || picked.length === 0}>{saving ? 'Saving...' : 'Save tags'}</button>
+          </div>
+        ) : null}
         {note ? <div className="lbl ynote">{note}</div> : null}
       </div>
       <div className="yside">

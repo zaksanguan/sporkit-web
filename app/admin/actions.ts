@@ -119,6 +119,17 @@ export async function setRestaurantState(restaurantId: string, action: string): 
   return { result: data }
 }
 
+// Tag a restaurant from the Pending videos page (issue #16). Server-side function supabase/sql/admin_restaurant_tags.sql: only approved
+// cuisine tags, only for a restaurant that has none yet. Results: tagged | invalid | not_found | already_tagged | error.
+export async function setRestaurantTags(restaurantId: string, tags: string[]): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof restaurantId !== 'string' || !UUID.test(restaurantId)) return { result: 'not_found' }
+  if (!Array.isArray(tags) || tags.some((t) => typeof t !== 'string')) return { result: 'invalid' }
+  const { data, error } = await supabaseAdmin().rpc('admin_set_restaurant_tags', { p_restaurant_id: restaurantId, p_tags: tags })
+  if (error || typeof data !== 'string') return { result: 'error' }
+  return { result: data }
+}
+
 // Approve / Hide a seeded YouTube video that is waiting for review (admin step 8, issue #14).
 // Server-side function supabase/sql/admin_pending_videos.sql (service role only). It only touches videos that are
 // still "pending" and came from YouTube. Results: approved | hidden | not_found | not_pending | no_restaurant |
