@@ -5,6 +5,7 @@ import { loadUserStats, parsePeriod } from './userStats'
 import type { Snapshot } from './status'
 import type { YoutubeItem } from './YoutubePage'
 import type { PendingItem } from './PendingPage'
+import type { PlaceItem } from './PlacesPage'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,5 +21,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const yt = await supabaseAdmin().rpc('admin_youtube_list')
   // Seeded YouTube videos waiting for approval; empty if the list cannot be read (for example before the SQL was run).
   const pend = await supabaseAdmin().rpc('admin_pending_list')
-  return <Shell snapshots={(data ?? []) as Snapshot[]} stats={stats} youtube={(yt.error ? [] : yt.data ?? []) as YoutubeItem[]} pending={(pend.error ? [] : pend.data ?? []) as PendingItem[]} />
+  // Restaurants the weekly Google check flagged and Zak has not decided on; empty if the list cannot be read.
+  const places = await supabaseAdmin().rpc('admin_place_report')
+  return <Shell snapshots={(data ?? []) as Snapshot[]} stats={stats} youtube={(yt.error ? [] : yt.data ?? []) as YoutubeItem[]} pending={(pend.error ? [] : pend.data ?? []) as PendingItem[]} places={(places.error ? [] : places.data ?? []) as PlaceItem[]} />
 }
