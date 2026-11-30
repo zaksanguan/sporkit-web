@@ -8,20 +8,22 @@ import { setYoutubeHidden } from './actions'
 // One row from the database function admin_youtube_list (supabase/sql/youtube_health.sql).
 export type YoutubeItem = {
   video_id: string
-  youtube_video_id: string
+  youtube_video_id: string | null
   caption: string | null
   restaurant_name: string | null
-  state: 'ok' | 'age_restricted' | 'not_embeddable' | 'not_returned'
+  state: 'ok' | 'age_restricted' | 'not_embeddable' | 'not_returned' | 'file_missing'
   bad_days: number
   first_bad_at: string | null
   hidden_at: string | null
   sporks: number
+  source: 'youtube' | 'direct_upload'
 }
 
 const WHY: Record<YoutubeItem['state'], string> = {
   age_restricted: 'YouTube marked it age-restricted, so it cannot play in the app.',
   not_embeddable: 'The owner switched off playing outside YouTube.',
   not_returned: 'YouTube no longer shows it: deleted, private or blocked in Thailand.',
+  file_missing: 'In-app video: the video file is missing on Bunny, so the post cannot play.',
   ok: 'Plays again.',
 }
 
@@ -62,7 +64,7 @@ function Row({ it, first }: { it: YoutubeItem; first: boolean }) {
         {note ? <div className="lbl ynote">{note}</div> : null}
       </div>
       <div className="yside">
-        <a className="ybtn" href={`https://youtu.be/${it.youtube_video_id}`} target="_blank" rel="noopener noreferrer">Watch</a>
+        <a className="ybtn" href={it.source === 'direct_upload' || !it.youtube_video_id ? `https://sporkitapp.com/video/${it.video_id}` : `https://youtu.be/${it.youtube_video_id}`} target="_blank" rel="noopener noreferrer">Watch</a>
         <button className="ybtn yprim" onClick={go} disabled={pending}>{pending ? (hidden ? 'Unhiding...' : 'Hiding...') : hidden ? 'Unhide' : 'Hide'}</button>
       </div>
     </div>
@@ -84,7 +86,7 @@ export default function YoutubePage({ c, items, onBack }: { c: Snapshot; items: 
           <StatusPill level={c.level} />
         </div>
         <div className="big">{c.value}</div>
-        <div className="lbl">A video counts as not playing after 2 bad days in a row. Hiding only takes the video out of the app: sporks, Bites and notifications stay, and Unhide brings it back.</div>
+        <div className="lbl">Every night the checker looks at each live YouTube video, and at each in-app video's file on Bunny. A video counts as not playing after 2 bad days in a row. Hiding only takes the video out of the app: sporks, Bites and notifications stay, and Unhide brings it back.</div>
       </div>
       <div className="sec">Not playing</div>
       <div className="card">
