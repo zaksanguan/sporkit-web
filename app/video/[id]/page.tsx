@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import HlsPlayer from '../../../components/HlsPlayer'
 import { supabase } from '../../../lib/supabase'
+import { resolveThumbnail } from '../../../lib/thumbnail'
 
 type Props = {
   params: Promise<{ id: string }>
@@ -23,13 +24,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = video.dish_name
     ? video.dish_name + ' at ' + (restaurant?.name ?? '') + ' — SporkIt'
     : (restaurant?.name ?? '') + ' — SporkIt'
+  const thumb = await resolveThumbnail(video.thumbnail_url)
   return {
     title,
     description: 'Worth it? Spork it.',
     openGraph: {
       title,
       description: 'Worth it? Spork it.',
-      images: [{ url: video.thumbnail_url, width: 1280, height: 720 }],
+      images: [{ url: thumb.url, width: thumb.width, height: thumb.height }],
       type: 'website',
       siteName: 'SporkIt',
       url: 'https://sporkitapp.com/video/' + id,
@@ -38,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: 'summary_large_image',
       title,
       description: 'Worth it? Spork it.',
-      images: [video.thumbnail_url],
+      images: [thumb.url],
     },
   }
 }
