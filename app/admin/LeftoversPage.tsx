@@ -87,7 +87,7 @@ function FileRow({ it, first }: { it: LeftoverItem; first: boolean }) {
   )
 }
 
-function DeleteAll({ bucket, files, wrong }: { bucket: string; files: LeftoverItem[]; wrong: boolean }) {
+function DeleteAll({ bucket, title, files, wrong }: { bucket: string; title: string; files: LeftoverItem[]; wrong: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [open, setOpen] = useState(false)
@@ -110,11 +110,17 @@ function DeleteAll({ bucket, files, wrong }: { bucket: string; files: LeftoverIt
   }
 
   return (
-    <div className="card" style={{ marginBottom: 10 }}>
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', margin: '22px 0 10px' }}>
+        <div className="sec" style={{ margin: 0 }}>{title}</div>
+        {!open ? (
+          <button className="ybtn" onClick={() => { setNote(''); setOpen(true) }} disabled={pending || files.length === 0}>Delete all ({files.length})</button>
+        ) : null}
+      </div>
       {open ? (
-        <div>
+        <div className="card" style={{ marginBottom: 10 }}>
           <div className="lbl ynote">
-            Delete all {files.length} files in {BUCKET[bucket] ?? bucket}? It cannot be undone.
+            Delete all {files.length} files in {title}? It cannot be undone.
             {needsTyping ? ` This group looks wrong (most of its files seem unused), so type ${bucket} to confirm.` : ''}
           </div>
           {needsTyping ? (
@@ -132,13 +138,8 @@ function DeleteAll({ bucket, files, wrong }: { bucket: string; files: LeftoverIt
             <button className="ybtn yprim" onClick={go} disabled={pending || !ready}>{pending ? 'Deleting...' : `Yes, delete all ${files.length}`}</button>
           </div>
         </div>
-      ) : (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <button className="ybtn" onClick={() => { setNote(''); setOpen(true) }} disabled={pending || files.length === 0}>Delete all {files.length}</button>
-          {note ? <span className="lbl ynote">{note}</span> : null}
-        </div>
-      )}
-      {open && note ? <div className="lbl ynote" style={{ marginTop: 8 }}>{note}</div> : null}
+      ) : null}
+      {note ? <div className="lbl ynote" style={{ marginBottom: 10 }}>{note}</div> : null}
     </div>
   )
 }
@@ -166,8 +167,7 @@ export default function LeftoversPage({ c, items, onBack }: { c: Snapshot; items
           const files = items.filter((i) => i.bucket === b)
           return (
             <div key={b}>
-              <div className="sec">{BUCKET[b] ?? b}</div>
-              <DeleteAll bucket={b} files={files} wrong={looksWrong(c, b)} />
+              <DeleteAll bucket={b} title={BUCKET[b] ?? b} files={files} wrong={looksWrong(c, b)} />
               <div className="card">
                 {files.map((it, i) => <FileRow key={it.bucket + '/' + it.name} it={it} first={i === 0} />)}
               </div>
