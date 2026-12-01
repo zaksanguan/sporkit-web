@@ -156,7 +156,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
       <div className="upd">
         <span className="ptw">
           <span className="pt">{tab === 'server' ? 'Status summary' : tab === 'videos' ? 'Video review' : 'User activity summary'}</span>
-          {tab === 'server' && checker ? (
+          {checker ? (
             <StatusPill
               level={checkerStopped ? 'act' : 'fine'}
               text={checkerStopped ? `Checker stopped, last ran ${ago(checkerAge)}` : 'Checker running'}
