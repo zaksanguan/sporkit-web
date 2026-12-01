@@ -141,3 +141,33 @@ export async function reviewPending(videoId: string, approve: boolean): Promise<
   if (error || typeof data !== 'string') return { result: 'error' }
   return { result: data }
 }
+
+// Leftover files page (issue #17, step 2): delete files nobody owns. The page is never trusted: the list is read AGAIN here
+// (supabase/sql/leftover_files.sql: only files older than 24 hours that nothing in the database points to) and only names that are
+// still on it are removed. In a group that looks wrong (30% or more of 10+ files), deleting several at once needs the group name typed.
+// Results: deleted | nothing | confirm_needed | error. Removing a file cannot be undone.
+const LEFTOVER_BUCKETS = new Set(['claim-proofs', 'avatars', 'post-photos'])
+export async function deleteLeftoverFiles(bucket: string, names: string[], typed?: string): Promise<{ result: string; deleted: number; skipped: number }> {
+  await requireAdmin()
+  const fail = (result: string) => ({ result, deleted: 0, skipped: 0 })
+  if (typeof bucket !== 'string' || !LEFTOVER_BUCKETS.has(bucket)) return fail('error')
+  if (!Array.isArray(names) || names.length === 0 || names.length > 200 || names.some((n) => typeof n !== 'string' || !n || n.length > 400)) return fail('error')
+  const db = supabaseAdmin()
+  const [list, totals] = await Promise.all([db.rpc('admin_leftover_files'), db.rpc('admin_leftover_totals')])
+  if (list.error || totals.error) return fail('error')
+  const stillLeft = new Set((list.data ?? []).filter((r: { bucket: string }) => r.bucket === bucket).map((r: { name: string }) => r.name))
+  const wanted = Array.from(new Set(names))
+  const allowed = wanted.filter((n) => stillLeft.has(n))
+  if (allowed.length === 0) return { result: 'nothing', deleted: 0, skipped: wanted.length }
+  const t = (totals.data ?? []).find((r: { bucket: string }) => r.bucket === bucket)
+  const looksWrong = !t || (Number(t.total_files) >= 10 && Number(t.leftover_files) / Number(t.total_files) > 0.3)
+  if (looksWrong && allowed.length > 1 && typed !== bucket) return fail('confirm_needed')
+  let deleted = 0
+  for (let i = 0; i < allowed.length; i += 50) {
+    const chunk = allowed.slice(i, i + 50)
+    const { data, error } = await db.storage.from(bucket).remove(chunk)
+    if (error) return { result: 'error', deleted, skipped: wanted.length - deleted }
+    deleted += (data ?? []).length
+  }
+  return { result: deleted > 0 ? 'deleted' : 'nothing', deleted, skipped: wanted.length - deleted }
+}

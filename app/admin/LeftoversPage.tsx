@@ -1,6 +1,9 @@
 'use client'
 
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { StatusPill, LOGOS, CARD_CLASS, type Snapshot } from './status'
+import { deleteLeftoverFiles } from './actions'
 
 // One row from the database function admin_leftover_files (supabase/sql/leftover_files.sql).
 export type LeftoverItem = {
@@ -17,6 +20,12 @@ const BUCKET: Record<string, string> = {
   'post-photos': 'Post photos and covers',
 }
 
+const MSG: Record<string, string> = {
+  nothing: 'Nothing was deleted. Those files are no longer on the leftover list (refresh the page).',
+  confirm_needed: 'Type the group name to confirm.',
+  error: 'Something went wrong. Nothing more was deleted.',
+}
+
 function size(bytes: number): string {
   if (!bytes) return 'size unknown'
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -27,6 +36,111 @@ function age(iso: string): string {
   const days = Math.floor((Date.now() - Date.parse(iso)) / 86400000)
   if (!Number.isFinite(days) || days < 1) return 'today'
   return days === 1 ? '1 day old' : `${days} days old`
+}
+
+// "29 of 36" from the card rows; unknown = treat the group as looking wrong (the safer side).
+function looksWrong(c: Snapshot, bucket: string): boolean {
+  const row = c.detail?.rows?.find((r) => r.label === bucket)
+  const m = row ? /^(\d+) of (\d+)$/.exec(row.value) : null
+  if (!m) return true
+  const left = Number(m[1])
+  const total = Number(m[2])
+  return total >= 10 && left / total > 0.3
+}
+
+function FileRow({ it, first }: { it: LeftoverItem; first: boolean }) {
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [confirm, setConfirm] = useState(false)
+  const [note, setNote] = useState('')
+
+  function go() {
+    setNote('')
+    setConfirm(false)
+    start(async () => {
+      const r = await deleteLeftoverFiles(it.bucket, [it.name])
+      if (r.result !== 'deleted') setNote(MSG[r.result] ?? MSG.error)
+      router.refresh()
+    })
+  }
+
+  return (
+    <div className="yrow" style={first ? { borderTop: 0 } : undefined}>
+      <div className="ymain">
+        <b style={{ overflowWrap: 'anywhere' }}>{it.name}</b>
+        <div className="lbl">{it.reason}</div>
+        <div className="lbl">{size(it.size_bytes)} · {age(it.created_at)}</div>
+        {confirm ? <div className="lbl ynote">Delete this file? It cannot be undone.</div> : null}
+        {note ? <div className="lbl ynote">{note}</div> : null}
+      </div>
+      <div className="yside">
+        {confirm ? (
+          <>
+            <button className="ybtn" onClick={() => setConfirm(false)} disabled={pending}>Cancel</button>
+            <button className="ybtn yprim" onClick={go} disabled={pending}>{pending ? 'Deleting...' : 'Yes, delete'}</button>
+          </>
+        ) : (
+          <button className="ybtn" onClick={() => setConfirm(true)} disabled={pending}>{pending ? 'Deleting...' : 'Delete'}</button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function DeleteAll({ bucket, files, wrong }: { bucket: string; files: LeftoverItem[]; wrong: boolean }) {
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [note, setNote] = useState('')
+  const needsTyping = wrong && files.length > 1
+  const ready = !needsTyping || typed.trim() === bucket
+
+  function go() {
+    setNote('')
+    start(async () => {
+      const r = await deleteLeftoverFiles(bucket, files.map((f) => f.name), needsTyping ? typed.trim() : undefined)
+      if (r.result === 'deleted') {
+        setOpen(false)
+        setTyped('')
+        setNote(r.skipped ? `Deleted ${r.deleted}. ${r.skipped} were skipped (no longer on the list).` : `Deleted ${r.deleted}.`)
+      } else setNote(MSG[r.result] ?? MSG.error)
+      router.refresh()
+    })
+  }
+
+  return (
+    <div className="card" style={{ marginBottom: 10 }}>
+      {open ? (
+        <div>
+          <div className="lbl ynote">
+            Delete all {files.length} files in {BUCKET[bucket] ?? bucket}? It cannot be undone.
+            {needsTyping ? ` This group looks wrong (most of its files seem unused), so type ${bucket} to confirm.` : ''}
+          </div>
+          {needsTyping ? (
+            <input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={bucket}
+              aria-label={`Type ${bucket} to confirm`}
+              autoComplete="off"
+              style={{ marginTop: 8, height: 38, padding: '0 12px', borderRadius: 10, border: '0.5px solid var(--border)', background: 'transparent', color: 'var(--text-primary)', fontSize: 15, fontFamily: 'inherit', width: '100%', maxWidth: 320 }}
+            />
+          ) : null}
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+            <button className="ybtn" onClick={() => { setOpen(false); setTyped('') }} disabled={pending}>Cancel</button>
+            <button className="ybtn yprim" onClick={go} disabled={pending || !ready}>{pending ? 'Deleting...' : `Yes, delete all ${files.length}`}</button>
+          </div>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <button className="ybtn" onClick={() => { setNote(''); setOpen(true) }} disabled={pending || files.length === 0}>Delete all {files.length}</button>
+          {note ? <span className="lbl ynote">{note}</span> : null}
+        </div>
+      )}
+      {open && note ? <div className="lbl ynote" style={{ marginTop: 8 }}>{note}</div> : null}
+    </div>
+  )
 }
 
 export default function LeftoversPage({ c, items, onBack }: { c: Snapshot; items: LeftoverItem[]; onBack: () => void }) {
@@ -43,27 +157,23 @@ export default function LeftoversPage({ c, items, onBack }: { c: Snapshot; items
           <StatusPill level={c.level} />
         </div>
         <div className="big">{c.value}</div>
-        <div className="lbl">Files in storage that nothing in the database points to any more. Files younger than 24 hours are never listed. This page only reports; nothing is deleted from here yet.</div>
+        <div className="lbl">Files in storage that nothing in the database points to any more. Files younger than 24 hours are never listed. Nothing is deleted unless you press a button and confirm. A deleted file cannot be brought back. The card above updates at the next check.</div>
       </div>
       {items.length === 0 ? (
         <div className="card"><div className="lbl">No leftover files.</div></div>
       ) : (
-        buckets.map((b) => (
-          <div key={b}>
-            <div className="sec">{BUCKET[b] ?? b}</div>
-            <div className="card">
-              {items.filter((i) => i.bucket === b).map((it, i) => (
-                <div className="yrow" key={it.bucket + '/' + it.name} style={i === 0 ? { borderTop: 0 } : undefined}>
-                  <div className="ymain">
-                    <b style={{ overflowWrap: 'anywhere' }}>{it.name}</b>
-                    <div className="lbl">{it.reason}</div>
-                    <div className="lbl">{size(it.size_bytes)} · {age(it.created_at)}</div>
-                  </div>
-                </div>
-              ))}
+        buckets.map((b) => {
+          const files = items.filter((i) => i.bucket === b)
+          return (
+            <div key={b}>
+              <div className="sec">{BUCKET[b] ?? b}</div>
+              <DeleteAll bucket={b} files={files} wrong={looksWrong(c, b)} />
+              <div className="card">
+                {files.map((it, i) => <FileRow key={it.bucket + '/' + it.name} it={it} first={i === 0} />)}
+              </div>
             </div>
-          </div>
-        ))
+          )
+        })
       )}
     </div>
   )
