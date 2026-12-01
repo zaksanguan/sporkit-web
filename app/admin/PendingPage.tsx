@@ -52,6 +52,12 @@ const FLAG_WORDS: Record<string, string> = {
   FAR: 'Far from Bangkok (over 80 km)',
 }
 
+// Short names for the filter buttons (the row chips keep the longer wording above).
+const FLAG_SHORT: Record<string, string> = {
+  LIST: 'List', TOUR: 'Tour', RECIPE: 'Recipe', COOKING: 'Cooking', MUKBANG: 'Mukbang', VLOG: 'Vlog',
+  'OWN-CHANNEL': 'Own channel', BRANCH: 'Chain / branch', 'NAME-ONLY': 'Name only', FAR: 'Far from Bangkok',
+}
+
 function length(sec: number | null): string {
   if (!sec || sec < 0) return 'length unknown'
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
@@ -148,6 +154,14 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
 }
 
 export default function PendingPage({ items }: { items: PendingItem[] }) {
+  // 'all' | 'clean' (no warnings) | a flag code. Filtering only changes what is shown; nothing is changed in the database.
+  const [filter, setFilter] = useState<string>('all')
+  const flagCounts = new Map<string, number>()
+  for (const it of items) for (const f of it.flags) flagCounts.set(f, (flagCounts.get(f) ?? 0) + 1)
+  const clean = items.filter((it) => it.flags.length === 0).length
+  // If the chosen filter has nothing left (everything in it was reviewed), fall back to showing all.
+  const active = filter === 'all' || (filter === 'clean' && clean > 0) || flagCounts.has(filter) ? filter : 'all'
+  const shown = active === 'all' ? items : active === 'clean' ? items.filter((it) => it.flags.length === 0) : items.filter((it) => it.flags.includes(active))
   return (
     <div>
       <div className="card" style={{ marginBottom: 14 }}>
@@ -159,12 +173,21 @@ export default function PendingPage({ items }: { items: PendingItem[] }) {
         <div className="lbl">
           The boxed warnings come from the seed script. They are never a reason to hide a video on their own: watch it, then decide.
         </div>
+        {items.length > 0 ? (
+          <div className="tagchips" style={{ marginTop: 10 }} aria-label="Filter the list">
+            <button type="button" className={'tagchip' + (active === 'all' ? ' on' : '')} onClick={() => setFilter('all')}>All ({items.length})</button>
+            <button type="button" className={'tagchip' + (active === 'clean' ? ' on' : '')} onClick={() => setFilter('clean')}>No warnings ({clean})</button>
+            {[...flagCounts.entries()].sort((a, b) => b[1] - a[1]).map(([f, n]) => (
+              <button key={f} type="button" className={'tagchip' + (active === f ? ' on' : '')} onClick={() => setFilter(f)}>{FLAG_SHORT[f] || f} ({n})</button>
+            ))}
+          </div>
+        ) : null}
       </div>
       <div className="card">
         {items.length === 0 ? (
           <div className="lbl">Nothing waiting. New videos appear here after a seed run.</div>
         ) : (
-          items.map((it, i) => <Row key={it.video_id} it={it} first={i === 0} />)
+          shown.map((it, i) => <Row key={it.video_id} it={it} first={i === 0} />)
         )}
       </div>
     </div>
