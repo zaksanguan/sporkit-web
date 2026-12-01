@@ -48,6 +48,25 @@ function looksWrong(c: Snapshot, bucket: string): boolean {
   return total >= 10 && left / total > 0.3
 }
 
+// Public buckets (avatars, post-photos) can be shown as a picture; a private bucket or a missing file just shows no picture.
+function publicUrl(it: LeftoverItem): string | null {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!base || it.bucket === 'claim-proofs') return null
+  return `${base}/storage/v1/object/public/${it.bucket}/${it.name.split('/').map(encodeURIComponent).join('/')}`
+}
+
+function Thumb({ it }: { it: LeftoverItem }) {
+  const [failed, setFailed] = useState(false)
+  const url = publicUrl(it)
+  if (!url || failed) return null
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" aria-label="Open the picture in a new tab" style={{ flex: '0 0 auto' }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={url} alt="" width={56} height={56} loading="lazy" onError={() => setFailed(true)} style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10, display: 'block', background: 'var(--bg-neutral)' }} />
+    </a>
+  )
+}
+
 function FileRow({ it, first }: { it: LeftoverItem; first: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -66,6 +85,7 @@ function FileRow({ it, first }: { it: LeftoverItem; first: boolean }) {
 
   return (
     <div className="yrow" style={first ? { borderTop: 0 } : undefined}>
+      <Thumb it={it} />
       <div className="ymain">
         <b style={{ overflowWrap: 'anywhere' }}>{it.name}</b>
         <div className="lbl">{it.reason}</div>
