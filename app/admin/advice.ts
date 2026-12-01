@@ -6,6 +6,12 @@ export type Advice = { why: string; steps: string[] }
 type Entry = { watch?: Advice; act?: Advice }
 
 const ADVICE: Record<string, Entry> = {
+  leftover_files: {
+    watch: {
+      why: 'Some files in storage are not used by anything any more (for example a proof, photo or avatar left behind after an account or post was deleted), or the check looks wrong because too many files seem unused. Nothing is deleted automatically.',
+      steps: ['Press View details on the Leftover files card.', 'Read the list. Files younger than 24 hours are never shown, so a post being uploaded right now is safe. If the card says the check looks wrong, do not trust the list and tell Claude.'],
+    },
+  },
   restaurant_checks: {
     watch: {
       why: 'The weekly Google check found restaurants that Google says are closed, temporarily closed, reopened or gone, or the weekly check is late. Nothing changes until you decide.',

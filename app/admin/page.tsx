@@ -6,6 +6,7 @@ import type { Snapshot } from './status'
 import type { YoutubeItem } from './YoutubePage'
 import type { PendingItem } from './PendingPage'
 import type { PlaceItem } from './PlacesPage'
+import type { LeftoverItem } from './LeftoversPage'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,5 +24,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const pend = await supabaseAdmin().rpc('admin_pending_list')
   // Restaurants the weekly Google check flagged and Zak has not decided on; empty if the list cannot be read.
   const places = await supabaseAdmin().rpc('admin_place_report')
-  return <Shell snapshots={(data ?? []) as Snapshot[]} stats={stats} youtube={(yt.error ? [] : yt.data ?? []) as YoutubeItem[]} pending={(pend.error ? [] : pend.data ?? []) as PendingItem[]} places={(places.error ? [] : places.data ?? []) as PlaceItem[]} />
+  // Storage files that nothing in the database points to (report only); empty if the list cannot be read.
+  const left = await supabaseAdmin().rpc('admin_leftover_files')
+  return <Shell snapshots={(data ?? []) as Snapshot[]} stats={stats} youtube={(yt.error ? [] : yt.data ?? []) as YoutubeItem[]} pending={(pend.error ? [] : pend.data ?? []) as PendingItem[]} places={(places.error ? [] : places.data ?? []) as PlaceItem[]} leftovers={(left.error ? [] : left.data ?? []) as LeftoverItem[]} />
 }
