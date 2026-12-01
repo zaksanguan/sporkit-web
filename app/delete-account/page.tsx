@@ -1,4 +1,27 @@
+import type { Metadata } from "next"
 import SiteFooter from "@/components/SiteFooter"
+
+const title = "Delete your account — SporkIt"
+const description = "How to delete your SporkIt account and what happens to your data."
+
+export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: {
+    title,
+    description,
+    url: "https://sporkitapp.com/delete-account",
+    siteName: "SporkIt",
+    type: "website",
+    images: [{ url: "/og-image.jpg", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og-image.jpg"],
+  },
+}
 
 export default function DeleteAccountPage() {
   return (
@@ -6,7 +29,6 @@ export default function DeleteAccountPage() {
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Delete your account — SporkIt</title>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet" />
