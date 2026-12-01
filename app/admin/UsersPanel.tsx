@@ -130,7 +130,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
               note="Counts uploaded videos only, watched 3 seconds by signed-in people." />
             {waitingAny ? null : waitingCard}
           </div>
-          <div className="lbl" style={{ marginTop: 14 }}>Page stats, the sign-up funnel and failing screens come with the app events (step 6).</div>
+          <div className="lbl" style={{ marginTop: 14 }}>Coming after launch: page stats, the sign-up funnel and failing screens.</div>
         </>
       )}
     </div>
