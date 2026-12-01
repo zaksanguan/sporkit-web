@@ -9,6 +9,7 @@ import BunnyPage from './BunnyPage'
 import YoutubePage, { type YoutubeItem } from './YoutubePage'
 import PendingPage, { type PendingItem } from './PendingPage'
 import PlacesPage, { type PlaceItem } from './PlacesPage'
+import LeftoversPage, { type LeftoverItem } from './LeftoversPage'
 import UsersPanel from './UsersPanel'
 import type { UserStats } from './userStats'
 import { CARD_CLASS, LOGOS, PLAIN_LOGOS, StatusPill, type Level, type Snapshot } from './status'
@@ -27,10 +28,10 @@ function ago(ms: number): string {
   return h < 24 ? `${h} h ago` : `${Math.floor(h / 24)} d ago`
 }
 
-export default function Shell({ snapshots, stats, youtube, pending: pendingVideos, places }: { snapshots: Snapshot[]; stats: UserStats; youtube: YoutubeItem[]; pending: PendingItem[]; places: PlaceItem[] }) {
+export default function Shell({ snapshots, stats, youtube, pending: pendingVideos, places, leftovers }: { snapshots: Snapshot[]; stats: UserStats; youtube: YoutubeItem[]; pending: PendingItem[]; places: PlaceItem[]; leftovers: LeftoverItem[] }) {
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('client')
-  const [view, setView] = useState<'bunny' | 'youtube' | 'places' | null>(null)
+  const [view, setView] = useState<'bunny' | 'youtube' | 'places' | 'leftovers' | null>(null)
   const [pending, start] = useTransition()
   const [now, setNow] = useState(() => Date.now())
 
@@ -121,6 +122,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
       {c.service === 'bunny' ? <button className="detail-link" onClick={() => setView('bunny')}>View details</button> : null}
       {c.service === 'youtube_videos' ? <button className="detail-link" onClick={() => setView('youtube')}>View details</button> : null}
       {c.service === 'restaurant_checks' ? <button className="detail-link" onClick={() => setView('places')}>View details</button> : null}
+      {c.service === 'leftover_files' ? <button className="detail-link" onClick={() => setView('leftovers')}>View details</button> : null}
       {c.detail?.link?.url?.startsWith('https://') ? (
         <a className="more" href={c.detail.link.url} target="_blank" rel="noopener noreferrer">
           <span>{c.detail.link.label}</span>
@@ -187,6 +189,8 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
         <YoutubePage c={cards.find((x) => x.service === 'youtube_videos')!} items={youtube} onBack={() => setView(null)} />
       ) : tab === 'server' && view === 'places' && cards.find((x) => x.service === 'restaurant_checks') ? (
         <PlacesPage c={cards.find((x) => x.service === 'restaurant_checks')!} items={places} onBack={() => setView(null)} />
+      ) : tab === 'server' && view === 'leftovers' && cards.find((x) => x.service === 'leftover_files') ? (
+        <LeftoversPage c={cards.find((x) => x.service === 'leftover_files')!} items={leftovers} onBack={() => setView(null)} />
       ) : tab === 'server' ? (
         cards.length === 0 ? (
           <div className="card"><b>No data yet</b><div className="lbl">The checker has not saved any numbers. It runs every 5 minutes.</div></div>
