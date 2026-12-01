@@ -121,7 +121,7 @@ function DeleteAll({ bucket, title, files, wrong }: { bucket: string; title: str
         <div className="card" style={{ marginBottom: 10 }}>
           <div className="lbl ynote">
             Delete all {files.length} files in {title}? It cannot be undone.
-            {needsTyping ? ` This group looks wrong (most of its files seem unused), so type ${bucket} to confirm.` : ''}
+            {needsTyping ? ` Most files in this group look unused, which is unusual, so type ${bucket} to confirm.` : ''}
           </div>
           {needsTyping ? (
             <input
