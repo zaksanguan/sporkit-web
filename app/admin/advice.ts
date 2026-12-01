@@ -8,8 +8,8 @@ type Entry = { watch?: Advice; act?: Advice }
 const ADVICE: Record<string, Entry> = {
   leftover_files: {
     watch: {
-      why: 'Some files in storage are not used by anything any more (for example a proof, photo or avatar left behind after an account or post was deleted), or the check looks wrong because too many files seem unused. Nothing is deleted automatically.',
-      steps: ['Press View details on the Leftover files card.', 'Read the list. Files younger than 24 hours are never shown, so a post being uploaded right now is safe. If the card says the check looks wrong, do not trust the list and tell Claude.'],
+      why: 'Some files in storage are not used by anything any more (for example a proof, photo or avatar left behind after an account or post was deleted), or most of a group looks unused, which is unusual and worth a careful look. Nothing is deleted automatically.',
+      steps: ['Press View details on the Leftover files card.', 'Read the list. Files younger than 24 hours are never shown, so a post being uploaded right now is safe. If the card says Found unused files because most of a group looks unused, check the list carefully before deleting. Deleting several at once then asks you to type the group name.'],
     },
   },
   restaurant_checks: {
