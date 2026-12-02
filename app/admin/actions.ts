@@ -193,7 +193,7 @@ export async function findGooglePlaces(query: string): Promise<{ result: string;
     return { result: 'error', hits: [] }
   }
 }
-export async function addPlaceAndMove(videoId: string, placeId: string, tags: string[]): Promise<{ result: string; name?: string }> {
+export async function addPlaceAndMove(videoId: string, placeId: string, tags: string[], nameOverride?: string): Promise<{ result: string; name?: string }> {
   await requireAdmin()
   if (typeof videoId !== 'string' || !UUID.test(videoId)) return { result: 'not_found' }
   if (typeof placeId !== 'string' || !placeId) return { result: 'place_not_found' }
@@ -202,10 +202,14 @@ export async function addPlaceAndMove(videoId: string, placeId: string, tags: st
   try {
     const p = await fetchPlaceDetails(placeId)
     if (!p) return { result: 'place_not_found' }
+    // Zak may type his own name (for example "Gaggan Anand" when Google only lists the venue). Address, pin and hours stay Google's.
+    // Only used when a NEW restaurant is created; a place already in the app keeps its own name.
+    const typed = typeof nameOverride === 'string' ? nameOverride.replace(/\s+/g, ' ').trim().slice(0, 120) : ''
+    const name = typed || p.name
     const { data, error } = await supabaseAdmin().rpc('admin_add_place_and_move', {
       p_video_id: videoId,
       p_place_id: p.placeId,
-      p_name: p.name,
+      p_name: name,
       p_address: p.address,
       p_lat: p.latitude,
       p_lng: p.longitude,

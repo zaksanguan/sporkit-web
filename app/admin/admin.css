@@ -183,3 +183,5 @@
 .adm .mtext b{font-size:15px;font-weight:600;color:var(--text-primary);overflow-wrap:anywhere}
 .adm .msearch{display:flex;gap:8px;align-items:center}
 .adm .msearch input{flex:1 1 auto;min-width:0}
+.adm .tagpick input[type=text]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-1);color:var(--text-primary);font:inherit;font-size:15px}
+.adm .tagpick input[type=text]:focus{outline:2px solid #FF8C00;outline-offset:1px}
