@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { movePendingVideo, reviewPending, searchRestaurants, setRestaurantTags, type RestaurantHit } from './actions'
+import { addPlaceAndMove, findGooglePlaces, movePendingVideo, reviewPending, searchRestaurants, setRestaurantTags, type PlaceHit, type RestaurantHit } from './actions'
 
 // One row from the database function admin_pending_list (supabase/sql/admin_pending_videos.sql).
 export type PendingItem = {
@@ -34,6 +34,10 @@ const MSG: Record<string, string> = {
   invalid: 'Pick 1 to 5 tags from the list.',
   restaurant_not_found: 'That restaurant was not found. Search again.',
   same_restaurant: 'The video is already on that restaurant.',
+  no_key: 'Google search is not set up yet: GOOGLE_PLACES_API_KEY is missing on Vercel.',
+  none: 'Google found nothing. Try the fuller name, or paste the Google Maps link.',
+  no_name: 'That link has no place name. Type the restaurant name instead.',
+  place_not_found: 'Google could not give the details of that place. Search again.',
   error: 'Something went wrong. Nothing was changed.',
 }
 
@@ -78,6 +82,12 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
   const [term, setTerm] = useState('')
   const [hits, setHits] = useState<RestaurantHit[] | null>(null)
   const [searching, setSearching] = useState(false)
+  // Part 2: a place that is not in the app yet. Search Google by name or Maps link, pick one, pick tags, create and move.
+  const [gq, setGq] = useState('')
+  const [gHits, setGHits] = useState<PlaceHit[] | null>(null)
+  const [gBusy, setGBusy] = useState(false)
+  const [gPick, setGPick] = useState<PlaceHit | null>(null)
+  const [gTags, setGTags] = useState<string[]>([])
   // Approve is greyed out when it could only fail; the reason is written on the row.
   const cannotApprove = !it.restaurant_id
     ? 'No restaurant yet, so it cannot be approved'
@@ -128,6 +138,36 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
       }
       router.refresh()
     })
+  }
+
+  async function googleSearch() {
+    const q = gq.trim()
+    if (q.length < 2) return
+    setNote('')
+    setGPick(null)
+    setGTags([])
+    setGBusy(true)
+    const r = await findGooglePlaces(q)
+    setGBusy(false)
+    if (r.result === 'ok') setGHits(r.hits)
+    else { setGHits(null); setNote(MSG[r.result] || MSG.error) }
+  }
+
+  function addPlace(h: PlaceHit, tags: string[]) {
+    setNote('')
+    start(async () => {
+      const r = await addPlaceAndMove(it.video_id, h.placeId, tags)
+      if (r.result === 'created_and_moved' || r.result === 'moved_existing') {
+        setMoving(false); setTerm(''); setHits(null); setGq(''); setGHits(null); setGPick(null); setGTags([])
+      } else {
+        setNote(MSG[r.result] || MSG.error)
+      }
+      router.refresh()
+    })
+  }
+
+  function toggleGTag(t: string) {
+    setGTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : cur.length >= 5 ? cur : [...cur, t]))
   }
 
   function toggle(t: string) {
@@ -210,6 +250,51 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
                   </li>
                 ))}
               </ul>
+            ) : null}
+            <div className="lbl" style={{ marginTop: 8 }}>Not in the app yet? Search Google by name, or paste a Google Maps link:</div>
+            <div className="msearch">
+              <input
+                type="text"
+                value={gq}
+                onChange={(e) => setGq(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') googleSearch() }}
+                placeholder="Name, or https://maps.app.goo.gl/..."
+                aria-label="Search Google Maps"
+              />
+              <button type="button" className="ybtn" onClick={googleSearch} disabled={busy || gBusy || gq.trim().length < 2}>{gBusy ? 'Searching...' : 'Search Google'}</button>
+            </div>
+            {gHits && gHits.length > 0 && !gPick ? (
+              <ul className="mhits">
+                {gHits.map((h) => (
+                  <li key={h.placeId} className="mhit">
+                    <div className="mtext">
+                      <b>{h.name}</b>
+                      <div className="lbl">{h.address}</div>
+                      {h.existing ? <div className="lbl ynote">Already in the app as {h.existing.name}{h.existing.status === 'closed' ? ' (closed)' : ''}</div> : null}
+                    </div>
+                    {h.existing ? (
+                      <button type="button" className="ybtn yprim" onClick={() => addPlace(h, [])} disabled={busy || h.existing.status === 'closed'}>Move here</button>
+                    ) : (
+                      <button type="button" className="ybtn" onClick={() => { setGPick(h); setGTags([]) }} disabled={busy}>This one</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {gPick ? (
+              <div className="tagpick">
+                <div className="lbl"><b>{gPick.name}</b><br />{gPick.address}</div>
+                <div className="lbl">Pick its cuisine (1 to 5). It is created in the app and this video moves to it:</div>
+                <div className="tagchips">
+                  {CUISINES.map((t) => (
+                    <button key={t} type="button" className={'tagchip' + (gTags.includes(t) ? ' on' : '')} onClick={() => toggleGTag(t)} disabled={busy}>{t}</button>
+                  ))}
+                </div>
+                <div className="yside">
+                  <button type="button" className="ybtn" onClick={() => { setGPick(null); setGTags([]) }} disabled={busy}>Back</button>
+                  <button type="button" className="ybtn yprim" onClick={() => addPlace(gPick, gTags)} disabled={busy || gTags.length === 0}>{busy ? 'Creating...' : 'Create and move'}</button>
+                </div>
+              </div>
             ) : null}
           </div>
         ) : null}

@@ -181,3 +181,5 @@
 .adm .mhit:first-child{border-top:0}
 .adm .mtext{min-width:0;flex:1 1 auto}
 .adm .mtext b{font-size:15px;font-weight:600;color:var(--text-primary);overflow-wrap:anywhere}
+.adm .msearch{display:flex;gap:8px;align-items:center}
+.adm .msearch input{flex:1 1 auto;min-width:0}
