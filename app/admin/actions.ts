@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { supabaseAdmin } from '../../lib/supabaseAdmin'
 import { verifyTotp } from '../../lib/admin/totp'
+import { fetchPlaceDetails, findCandidates, hasKey } from '../../lib/admin/googlePlaces'
 import { ADMIN_COOKIE, createSessionToken, readAdminEnv, requireAdmin, safeEqual } from '../../lib/admin/session'
 
 const MAX_FAILS = 8            // wrong tries in the window below, counted for the whole page (one admin)
@@ -161,6 +162,66 @@ export async function movePendingVideo(videoId: string, restaurantId: string): P
   const { data, error } = await supabaseAdmin().rpc('admin_move_pending_video', { p_video_id: videoId, p_restaurant_id: restaurantId })
   if (error || typeof data !== 'string') return { result: 'error' }
   return { result: data }
+}
+
+// "Wrong place?" part 2: a restaurant that is not in the app yet. Zak types a name or pastes a Google Maps link, picks the right Google
+// result, picks tags from the approved list, and ONE database function (supabase/sql/admin_pending_add_place.sql) creates the
+// restaurant + location and moves the video. A place that is already in the app is only moved onto, never created twice.
+// Search results: ok | short | no_key | none | no_name | error.  Add results: created_and_moved | moved_existing | invalid | not_found |
+// not_pending | restaurant_closed | no_key | place_not_found | error.
+export type PlaceHit = { placeId: string; name: string; address: string; existing: { restaurantId: string; name: string; status: string } | null }
+export async function findGooglePlaces(query: string): Promise<{ result: string; hits: PlaceHit[] }> {
+  await requireAdmin()
+  const q = typeof query === 'string' ? query.trim().slice(0, 400) : ''
+  if (q.length < 2) return { result: 'short', hits: [] }
+  if (!hasKey()) return { result: 'no_key', hits: [] }
+  try {
+    const found = await findCandidates(q)
+    if (found.result !== 'ok') return { result: found.result, hits: [] }
+    const ids = found.hits.map((h) => h.placeId)
+    const { data } = await supabaseAdmin()
+      .from('restaurant_locations')
+      .select('google_places_id, restaurants(id, name, status)')
+      .in('google_places_id', ids)
+    const have = new Map<string, { restaurantId: string; name: string; status: string }>()
+    for (const row of (data ?? []) as unknown as { google_places_id: string; restaurants: { id: string; name: string; status: string } | { id: string; name: string; status: string }[] | null }[]) {
+      const r = Array.isArray(row.restaurants) ? row.restaurants[0] : row.restaurants
+      if (r && !have.has(row.google_places_id)) have.set(row.google_places_id, { restaurantId: r.id, name: r.name, status: r.status })
+    }
+    return { result: 'ok', hits: found.hits.map((h) => ({ ...h, existing: have.get(h.placeId) ?? null })) }
+  } catch {
+    return { result: 'error', hits: [] }
+  }
+}
+export async function addPlaceAndMove(videoId: string, placeId: string, tags: string[]): Promise<{ result: string; name?: string }> {
+  await requireAdmin()
+  if (typeof videoId !== 'string' || !UUID.test(videoId)) return { result: 'not_found' }
+  if (typeof placeId !== 'string' || !placeId) return { result: 'place_not_found' }
+  if (!Array.isArray(tags) || tags.some((t) => typeof t !== 'string')) return { result: 'invalid' }
+  if (!hasKey()) return { result: 'no_key' }
+  try {
+    const p = await fetchPlaceDetails(placeId)
+    if (!p) return { result: 'place_not_found' }
+    const { data, error } = await supabaseAdmin().rpc('admin_add_place_and_move', {
+      p_video_id: videoId,
+      p_place_id: p.placeId,
+      p_name: p.name,
+      p_address: p.address,
+      p_lat: p.latitude,
+      p_lng: p.longitude,
+      p_district: p.district || null,
+      p_city: p.city || null,
+      p_hours: p.hours,
+      p_price_tier: p.priceTier,
+      p_website: p.websiteUri,
+      p_tags: tags,
+    })
+    const out = data as { result?: string; restaurant_name?: string } | null
+    if (error || !out || typeof out.result !== 'string') return { result: 'error' }
+    return { result: out.result, name: out.restaurant_name }
+  } catch {
+    return { result: 'error' }
+  }
 }
 
 // Leftover files page (issue #17, step 2): delete files nobody owns. The page is never trusted: the list is read AGAIN here
