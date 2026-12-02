@@ -1,5 +1,6 @@
 import { Metadata } from 'next'
 import HlsPlayer from '../../../components/HlsPlayer'
+import OpenInApp from '../../../components/OpenInApp'
 import { supabase } from '../../../lib/supabase'
 import { resolveThumbnail } from '../../../lib/thumbnail'
 
@@ -90,7 +91,7 @@ export default async function VideoPage({ params }: Props) {
             </div>
             <div className="wordmark">Spork<span>It</span></div>
           </a>
-          <a href="https://sporkitapp.com" className="banner-btn">Download SporkIt</a>
+          <OpenInApp videoId={id} />
         </div>
 
         {/* Content */}
