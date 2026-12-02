@@ -24,7 +24,7 @@ type Tab = 'server' | 'client' | 'videos'
 type Group = 'all' | 'limits' | 'web' | 'content'
 const GROUPS: { id: Group; label: string; services: string[] }[] = [
   { id: 'all', label: 'All', services: [] },
-  { id: 'limits', label: 'Limits and money', services: ['twilio', 'bunny', 'supabase', 'places', 'sentry', 'expo', 'renewals', 'youtube'] },
+  { id: 'limits', label: 'Limits and costs', services: ['twilio', 'bunny', 'supabase', 'places', 'sentry', 'expo', 'renewals', 'youtube'] },
   { id: 'web', label: 'Website and email', services: ['vercel', 'resend'] },
   { id: 'content', label: 'Content health', services: ['youtube_videos', 'restaurant_checks', 'leftover_files'] },
 ]
