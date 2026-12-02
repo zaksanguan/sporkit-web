@@ -2,18 +2,21 @@
 
 import { useEffect, useState } from 'react'
 
-// Instagram, Facebook, Messenger and LINE open links in their own mini browser, which never
-// hands the link to the SporkIt app. In those we swap "Download SporkIt" for "Open in SporkIt".
-// Everywhere else (Safari, Chrome, ...) the phone already opens the app by itself when it is
-// installed, so the normal Download button stays.
+// Chat apps (Instagram, Facebook, Messenger, LINE) open links in their own mini browser, or hand
+// them to a plain browser, and neither passes the link on to the SporkIt app. A page cannot tell
+// whether the app is installed, so we offer "Open in SporkIt" and fall back to the download page.
+// Android: everyone gets the button (an intent link has a clean built-in fallback).
+// iPhone: only inside the chat apps (Safari shows an error pop-up when an app address fails).
 const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Orca-Android|\bLine\//i
 const HOME = 'https://sporkitapp.com'
 
 export default function OpenInApp({ videoId }: { videoId: string }) {
   const [inApp, setInApp] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    setInApp(IN_APP_BROWSER.test(navigator.userAgent))
+    const ua = navigator.userAgent
+    setInApp(/Android/i.test(ua) || IN_APP_BROWSER.test(ua))
   }, [])
 
   function open(e: React.MouseEvent) {
@@ -26,14 +29,16 @@ export default function OpenInApp({ videoId }: { videoId: string }) {
         `S.browser_fallback_url=${encodeURIComponent(HOME)};end`
       return
     }
-    // iPhone: try the app address, and if the page is still showing after 1.5 s the app is not installed.
-    const timer = window.setTimeout(() => { window.location.href = HOME }, 1500)
+    // iPhone: try the app address. If the page is still showing after 1.5 s the app is probably not
+    // installed: the button turns into "Download SporkIt". The page itself never navigates away
+    // (LINE and Apple pop-ups can take longer than 1.5 s to answer).
+    const timer = window.setTimeout(() => setFailed(true), 1500)
     const cancel = () => { if (document.hidden) window.clearTimeout(timer) }
     document.addEventListener('visibilitychange', cancel, { once: true })
     window.location.href = `sporkit://video/${videoId}`
   }
 
-  if (inApp) {
+  if (inApp && !failed) {
     return <a href={`sporkit://video/${videoId}`} onClick={open} className="banner-btn">Open in SporkIt</a>
   }
   return <a href={HOME} className="banner-btn">Download SporkIt</a>
