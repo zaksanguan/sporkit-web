@@ -88,6 +88,7 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
   const [gBusy, setGBusy] = useState(false)
   const [gPick, setGPick] = useState<PlaceHit | null>(null)
   const [gTags, setGTags] = useState<string[]>([])
+  const [gName, setGName] = useState('')
   // Approve is greyed out when it could only fail; the reason is written on the row.
   const cannotApprove = !it.restaurant_id
     ? 'No restaurant yet, so it cannot be approved'
@@ -153,12 +154,12 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
     else { setGHits(null); setNote(MSG[r.result] || MSG.error) }
   }
 
-  function addPlace(h: PlaceHit, tags: string[]) {
+  function addPlace(h: PlaceHit, tags: string[], name?: string) {
     setNote('')
     start(async () => {
-      const r = await addPlaceAndMove(it.video_id, h.placeId, tags)
+      const r = await addPlaceAndMove(it.video_id, h.placeId, tags, name)
       if (r.result === 'created_and_moved' || r.result === 'moved_existing') {
-        setMoving(false); setTerm(''); setHits(null); setGq(''); setGHits(null); setGPick(null); setGTags([])
+        setMoving(false); setTerm(''); setHits(null); setGq(''); setGHits(null); setGPick(null); setGTags([]); setGName('')
       } else {
         setNote(MSG[r.result] || MSG.error)
       }
@@ -275,7 +276,7 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
                     {h.existing ? (
                       <button type="button" className="ybtn yprim" onClick={() => addPlace(h, [])} disabled={busy || h.existing.status === 'closed'}>Move here</button>
                     ) : (
-                      <button type="button" className="ybtn" onClick={() => { setGPick(h); setGTags([]) }} disabled={busy}>This one</button>
+                      <button type="button" className="ybtn" onClick={() => { setGPick(h); setGTags([]); setGName(h.name) }} disabled={busy}>This one</button>
                     )}
                   </li>
                 ))}
@@ -283,7 +284,15 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
             ) : null}
             {gPick ? (
               <div className="tagpick">
-                <div className="lbl"><b>{gPick.name}</b><br />{gPick.address}</div>
+                <div className="lbl">Google lists it as <b>{gPick.name}</b><br />{gPick.address}</div>
+                <div className="lbl">Name in the app (change it if Google's name is wrong, for example only the venue):</div>
+                <input
+                  type="text"
+                  value={gName}
+                  onChange={(e) => setGName(e.target.value)}
+                  maxLength={120}
+                  aria-label="Restaurant name in the app"
+                />
                 <div className="lbl">Pick its cuisine (1 to 5). It is created in the app and this video moves to it:</div>
                 <div className="tagchips">
                   {CUISINES.map((t) => (
@@ -291,8 +300,8 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
                   ))}
                 </div>
                 <div className="yside">
-                  <button type="button" className="ybtn" onClick={() => { setGPick(null); setGTags([]) }} disabled={busy}>Back</button>
-                  <button type="button" className="ybtn yprim" onClick={() => addPlace(gPick, gTags)} disabled={busy || gTags.length === 0}>{busy ? 'Creating...' : 'Create and move'}</button>
+                  <button type="button" className="ybtn" onClick={() => { setGPick(null); setGTags([]); setGName('') }} disabled={busy}>Back</button>
+                  <button type="button" className="ybtn yprim" onClick={() => addPlace(gPick, gTags, gName)} disabled={busy || gTags.length === 0 || gName.trim().length === 0}>{busy ? 'Creating...' : 'Create and move'}</button>
                 </div>
               </div>
             ) : null}
