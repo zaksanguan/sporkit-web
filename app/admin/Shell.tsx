@@ -241,11 +241,13 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
             )}
             {fine.length > 0 && (
               <>
-                <div className="sec">Services</div>
-                <div className="tagchips" role="tablist" aria-label="Filter services by category" style={{ marginBottom: 12 }}>
-                  {GROUPS.map((g) => (
-                    <button key={g.id} type="button" role="tab" aria-selected={group === g.id} className={'tagchip' + (group === g.id ? ' on' : '')} onClick={() => setGroup(g.id)}>{g.label}</button>
-                  ))}
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, margin: '22px 0 10px' }}>
+                  <div className="sec" style={{ margin: 0 }}>Services</div>
+                  <div className="tagchips" role="tablist" aria-label="Filter services by category" style={{ marginLeft: 'auto', justifyContent: 'flex-end' }}>
+                    {GROUPS.map((g) => (
+                      <button key={g.id} type="button" role="tab" aria-selected={group === g.id} className={'tagchip' + (group === g.id ? ' on' : '')} onClick={() => setGroup(g.id)}>{g.label}</button>
+                    ))}
+                  </div>
                 </div>
                 {(() => {
                   const wanted = GROUPS.find((g) => g.id === group)!
