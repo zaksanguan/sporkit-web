@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react'
 
-// Instagram, Facebook, Messenger and LINE open links in their own mini browser, which never
-// hands the link to the SporkIt app. In those we swap "Download SporkIt" for "Open in SporkIt".
-// Everywhere else (Safari, Chrome, ...) the phone already opens the app by itself when it is
-// installed, so the normal Download button stays.
+// Chat apps (Instagram, Facebook, Messenger, LINE) open links in their own mini browser, or hand
+// them to a plain browser, and neither passes the link on to the SporkIt app. A page cannot tell
+// whether the app is installed, so we offer "Open in SporkIt" and fall back to the download page.
+// Android: everyone gets the button (an intent link has a clean built-in fallback).
+// iPhone: only inside the chat apps (Safari shows an error pop-up when an app address fails).
 const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Orca-Android|\bLine\//i
 const HOME = 'https://sporkitapp.com'
 
@@ -13,7 +14,8 @@ export default function OpenInApp({ videoId }: { videoId: string }) {
   const [inApp, setInApp] = useState(false)
 
   useEffect(() => {
-    setInApp(IN_APP_BROWSER.test(navigator.userAgent))
+    const ua = navigator.userAgent
+    setInApp(/Android/i.test(ua) || IN_APP_BROWSER.test(ua))
   }, [])
 
   function open(e: React.MouseEvent) {
