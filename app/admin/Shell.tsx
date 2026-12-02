@@ -18,6 +18,16 @@ import { CARD_CLASS, LOGOS, PLAIN_LOGOS, StatusPill, type Level, type Snapshot }
 const REFRESH = 'M244 56v48a12 12 0 0 1-12 12h-48a12 12 0 1 1 0-24h17.1l-19-17.38c-.13-.12-.26-.24-.38-.37A76 76 0 1 0 127 204h1a75.53 75.53 0 0 0 52.15-20.72 12 12 0 0 1 16.49 17.45A99.45 99.45 0 0 1 128 228h-1.37a100 100 0 1 1 71.88-170.94L220 76.72V56a12 12 0 0 1 24 0'
 
 type Tab = 'server' | 'client' | 'videos'
+
+// Services tab filter (issue #44). Only filters the normal "Services" list: Requires attention and the summary always show everything.
+// A service not listed here shows under "All" only.
+type Group = 'all' | 'limits' | 'web' | 'content'
+const GROUPS: { id: Group; label: string; services: string[] }[] = [
+  { id: 'all', label: 'All', services: [] },
+  { id: 'limits', label: 'Limits and money', services: ['twilio', 'bunny', 'supabase', 'places', 'sentry', 'expo', 'renewals', 'youtube'] },
+  { id: 'web', label: 'Website and email', services: ['vercel', 'resend'] },
+  { id: 'content', label: 'Content health', services: ['youtube_videos', 'restaurant_checks', 'leftover_files'] },
+]
 const STALE_MIN = 15 // the checker runs every 5 min; 15 min of silence means it stopped
 
 function ago(ms: number): string {
@@ -31,6 +41,7 @@ function ago(ms: number): string {
 export default function Shell({ snapshots, stats, youtube, pending: pendingVideos, places, leftovers }: { snapshots: Snapshot[]; stats: UserStats; youtube: YoutubeItem[]; pending: PendingItem[]; places: PlaceItem[]; leftovers: LeftoverItem[] }) {
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('client')
+  const [group, setGroup] = useState<Group>('all')
   const [view, setView] = useState<'bunny' | 'youtube' | 'places' | 'leftovers' | null>(null)
   const [pending, start] = useTransition()
   const [now, setNow] = useState(() => Date.now())
@@ -231,7 +242,18 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
             {fine.length > 0 && (
               <>
                 <div className="sec">Services</div>
-                <div className="grid">{fine.map((c) => <Card key={c.service} c={c} />)}</div>
+                <div className="tagchips" role="tablist" aria-label="Filter services by category" style={{ marginBottom: 12 }}>
+                  {GROUPS.map((g) => (
+                    <button key={g.id} type="button" role="tab" aria-selected={group === g.id} className={'tagchip' + (group === g.id ? ' on' : '')} onClick={() => setGroup(g.id)}>{g.label}</button>
+                  ))}
+                </div>
+                {(() => {
+                  const wanted = GROUPS.find((g) => g.id === group)!
+                  const shown = group === 'all' ? fine : fine.filter((c) => wanted.services.includes(c.service))
+                  return shown.length > 0
+                    ? <div className="grid">{shown.map((c) => <Card key={c.service} c={c} />)}</div>
+                    : <div className="sum-l">Everything in this group is listed under Requires attention.</div>
+                })()}
               </>
             )}
           </>
