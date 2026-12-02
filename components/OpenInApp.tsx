@@ -12,6 +12,7 @@ const HOME = 'https://sporkitapp.com'
 
 export default function OpenInApp({ videoId }: { videoId: string }) {
   const [inApp, setInApp] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const ua = navigator.userAgent
@@ -28,14 +29,16 @@ export default function OpenInApp({ videoId }: { videoId: string }) {
         `S.browser_fallback_url=${encodeURIComponent(HOME)};end`
       return
     }
-    // iPhone: try the app address, and if the page is still showing after 1.5 s the app is not installed.
-    const timer = window.setTimeout(() => { window.location.href = HOME }, 1500)
+    // iPhone: try the app address. If the page is still showing after 1.5 s the app is probably not
+    // installed: the button turns into "Download SporkIt". The page itself never navigates away
+    // (LINE and Apple pop-ups can take longer than 1.5 s to answer).
+    const timer = window.setTimeout(() => setFailed(true), 1500)
     const cancel = () => { if (document.hidden) window.clearTimeout(timer) }
     document.addEventListener('visibilitychange', cancel, { once: true })
     window.location.href = `sporkit://video/${videoId}`
   }
 
-  if (inApp) {
+  if (inApp && !failed) {
     return <a href={`sporkit://video/${videoId}`} onClick={open} className="banner-btn">Open in SporkIt</a>
   }
   return <a href={HOME} className="banner-btn">Download SporkIt</a>
