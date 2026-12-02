@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { reviewPending, setRestaurantTags } from './actions'
+import { movePendingVideo, reviewPending, searchRestaurants, setRestaurantTags, type RestaurantHit } from './actions'
 
 // One row from the database function admin_pending_list (supabase/sql/admin_pending_videos.sql).
 export type PendingItem = {
@@ -32,6 +32,8 @@ const MSG: Record<string, string> = {
   no_tags: 'The restaurant has no cuisine tags. Tag it first, then approve.',
   already_tagged: 'This restaurant already has tags. Refresh the page.',
   invalid: 'Pick 1 to 5 tags from the list.',
+  restaurant_not_found: 'That restaurant was not found. Search again.',
+  same_restaurant: 'The video is already on that restaurant.',
   error: 'Something went wrong. Nothing was changed.',
 }
 
@@ -71,6 +73,11 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
   const noTags = it.tags.length === 0
   const [picked, setPicked] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
+  // "Wrong place?": search the restaurants we already have and move this video to the one picked.
+  const [moving, setMoving] = useState(false)
+  const [term, setTerm] = useState('')
+  const [hits, setHits] = useState<RestaurantHit[] | null>(null)
+  const [searching, setSearching] = useState(false)
   // Approve is greyed out when it could only fail; the reason is written on the row.
   const cannotApprove = !it.restaurant_id
     ? 'No restaurant yet, so it cannot be approved'
@@ -91,6 +98,34 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
     start(async () => {
       const r = await reviewPending(it.video_id, approve)
       if (MSG[r.result]) setNote(MSG[r.result])
+      router.refresh()
+    })
+  }
+
+  useEffect(() => {
+    if (!moving) return
+    const t = term.trim()
+    if (t.length < 2) { setHits(null); setSearching(false); return }
+    setSearching(true)
+    let stale = false
+    const timer = setTimeout(async () => {
+      const r = await searchRestaurants(t)
+      if (stale) return
+      setSearching(false)
+      if (r.result === 'ok') { setHits(r.hits); setNote('') } else { setHits(null); setNote(MSG.error) }
+    }, 350)
+    return () => { stale = true; clearTimeout(timer) }
+  }, [term, moving])
+
+  function moveTo(h: RestaurantHit) {
+    setNote('')
+    start(async () => {
+      const r = await movePendingVideo(it.video_id, h.restaurant_id)
+      if (r.result === 'moved') {
+        setMoving(false); setTerm(''); setHits(null)
+      } else if (MSG[r.result]) {
+        setNote(MSG[r.result])
+      }
       router.refresh()
     })
   }
@@ -142,10 +177,47 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
             <button className="ybtn" onClick={saveTags} disabled={busy || picked.length === 0}>{saving ? 'Saving...' : 'Save tags'}</button>
           </div>
         ) : null}
+        {moving ? (
+          <div className="mover">
+            <div className="lbl">Which restaurant is this video really about? Type part of its name:</div>
+            <input
+              type="text"
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              placeholder="For example: nong geng central world"
+              aria-label="Search our restaurants"
+              autoFocus
+            />
+            {searching ? <div className="lbl">Searching...</div> : null}
+            {hits && hits.length === 0 && !searching ? (
+              <div className="lbl">No restaurant with all of those words. It may not be in the app yet.</div>
+            ) : null}
+            {hits && hits.length > 0 ? (
+              <ul className="mhits">
+                {hits.map((h) => (
+                  <li key={h.restaurant_id} className="mhit">
+                    <div className="mtext">
+                      <b>{h.name}</b>
+                      <div className="lbl">
+                        {h.status !== 'active' ? `${h.status.replace('_', ' ')} · ` : ''}
+                        {h.tags.length ? h.tags.join(', ') : 'no tags'} · {h.live_videos} live video{h.live_videos === 1 ? '' : 's'}
+                      </div>
+                      <div className="lbl">{h.address || '(no address)'}</div>
+                    </div>
+                    <button type="button" className="ybtn yprim" onClick={() => moveTo(h)} disabled={busy || h.status === 'closed' || h.restaurant_id === it.restaurant_id}>
+                      {h.restaurant_id === it.restaurant_id ? 'Current' : 'Move here'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
         {note ? <div className="lbl ynote">{note}</div> : null}
       </div>
       <div className="yside">
         <a className="ybtn" href={`https://youtu.be/${it.youtube_video_id}`} target="_blank" rel="noopener noreferrer">Watch</a>
+        <button className="ybtn" onClick={() => { setMoving((m) => !m); setNote('') }} disabled={busy}>{moving ? 'Close' : 'Wrong place?'}</button>
         <button className="ybtn" onClick={() => go(false)} disabled={busy}>{busy && doing === 'hide' ? 'Hiding...' : 'Hide'}</button>
         <button className="ybtn yprim" onClick={() => go(true)} disabled={busy || !!cannotApprove}>{busy && doing === 'approve' ? 'Approving...' : 'Approve'}</button>
       </div>

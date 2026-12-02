@@ -142,6 +142,27 @@ export async function reviewPending(videoId: string, approve: boolean): Promise<
   return { result: data }
 }
 
+// "Wrong place?" on the Pending videos page (part 1): look for a restaurant we already have, then move a pending video to it.
+// Server-side functions supabase/sql/admin_pending_move.sql (service role only). Move results: moved | not_found | not_pending |
+// restaurant_not_found | restaurant_closed | same_restaurant | error. Only the video's restaurant changes; it stays pending.
+export type RestaurantHit = { restaurant_id: string; name: string; status: string; tags: string[]; address: string | null; live_videos: number }
+export async function searchRestaurants(term: string): Promise<{ result: string; hits: RestaurantHit[] }> {
+  await requireAdmin()
+  const t = typeof term === 'string' ? term.trim().slice(0, 80) : ''
+  if (t.length < 2) return { result: 'short', hits: [] }
+  const { data, error } = await supabaseAdmin().rpc('admin_search_restaurants', { p_term: t, p_limit: 8 })
+  if (error || !Array.isArray(data)) return { result: 'error', hits: [] }
+  return { result: 'ok', hits: data as RestaurantHit[] }
+}
+export async function movePendingVideo(videoId: string, restaurantId: string): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof videoId !== 'string' || !UUID.test(videoId)) return { result: 'not_found' }
+  if (typeof restaurantId !== 'string' || !UUID.test(restaurantId)) return { result: 'restaurant_not_found' }
+  const { data, error } = await supabaseAdmin().rpc('admin_move_pending_video', { p_video_id: videoId, p_restaurant_id: restaurantId })
+  if (error || typeof data !== 'string') return { result: 'error' }
+  return { result: data }
+}
+
 // Leftover files page (issue #17, step 2): delete files nobody owns. The page is never trusted: the list is read AGAIN here
 // (supabase/sql/leftover_files.sql: only files older than 24 hours that nothing in the database points to) and only names that are
 // still on it are removed. In a group that looks wrong (30% or more of 10+ files), deleting several at once needs the group name typed.
