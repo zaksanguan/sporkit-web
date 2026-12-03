@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { StatusPill, LOGOS, CARD_CLASS, type Snapshot } from './status'
-import { deleteLeftoverFiles } from './actions'
+import { deleteLeftoverFiles, listBunnyLeftovers, deleteBunnyLeftovers, type BunnyLeftover } from './actions'
 
 // One row from the database function admin_leftover_files (supabase/sql/leftover_files.sql).
 export type LeftoverItem = {
@@ -18,6 +18,12 @@ const BUCKET: Record<string, string> = {
   'claim-proofs': 'Claim proofs',
   avatars: 'Profile photos',
   'post-photos': 'Post photos and covers',
+}
+
+const BUNNY_MSG: Record<string, string> = {
+  nothing: 'Nothing was deleted. Those videos are no longer on the leftover list.',
+  looks_wrong: 'Too many videos look unused, which is unusual, so nothing was deleted. Check Bunny by hand.',
+  error: 'Something went wrong. Nothing more was deleted.',
 }
 
 const MSG: Record<string, string> = {
@@ -164,6 +170,83 @@ function DeleteAll({ bucket, title, files, wrong }: { bucket: string; title: str
   )
 }
 
+
+// Leftover Bunny videos (issue #41): empty video objects left behind by killed or cancelled uploads. Loaded when this page opens.
+function BunnySection() {
+  const [state, setState] = useState<'loading' | 'error' | 'ready'>('loading')
+  const [items, setItems] = useState<BunnyLeftover[]>([])
+  const [wrong, setWrong] = useState(false)
+  const [pending, start] = useTransition()
+  const [confirm, setConfirm] = useState<string | 'all' | null>(null)
+  const [note, setNote] = useState('')
+
+  async function load() {
+    const r = await listBunnyLeftovers()
+    if (!r.ok) { setState('error'); return }
+    setItems(r.items)
+    setWrong(r.looksWrong)
+    setState('ready')
+  }
+  useEffect(() => { load() }, [])
+
+  function go(guids: string[]) {
+    setNote('')
+    setConfirm(null)
+    start(async () => {
+      const r = await deleteBunnyLeftovers(guids)
+      setNote(r.result === 'deleted' ? (r.skipped ? `Deleted ${r.deleted}. ${r.skipped} were skipped (no longer on the list).` : `Deleted ${r.deleted}.`) : BUNNY_MSG[r.result] ?? BUNNY_MSG.error)
+      await load()
+    })
+  }
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', margin: '22px 0 10px' }}>
+        <div className="sec" style={{ margin: 0 }}>Bunny videos</div>
+        {state === 'ready' && items.length > 0 && !wrong && confirm !== 'all' ? (
+          <button className="ybtn" onClick={() => { setNote(''); setConfirm('all') }} disabled={pending}>Delete all ({items.length})</button>
+        ) : null}
+      </div>
+      {confirm === 'all' ? (
+        <div className="card" style={{ marginBottom: 10 }}>
+          <div className="lbl ynote">Delete all {items.length} Bunny videos on this list? It cannot be undone.</div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+            <button className="ybtn" onClick={() => setConfirm(null)} disabled={pending}>Cancel</button>
+            <button className="ybtn yprim" onClick={() => go(items.slice(0, 50).map((v) => v.guid))} disabled={pending}>{pending ? 'Deleting...' : `Yes, delete all ${Math.min(items.length, 50)}`}</button>
+          </div>
+        </div>
+      ) : null}
+      {note ? <div className="lbl ynote" style={{ marginBottom: 10 }}>{note}</div> : null}
+      <div className="card">
+        {state === 'loading' ? <div className="lbl">Checking Bunny...</div> : null}
+        {state === 'error' ? <div className="lbl">Could not check Bunny right now. Nothing is shown and nothing can be deleted. Try again in a minute.</div> : null}
+        {state === 'ready' && wrong ? <div className="lbl ynote">Many videos look unused ({items.length}), which is unusual, so Delete is off. Check Bunny by hand.</div> : null}
+        {state === 'ready' && !wrong && items.length === 0 ? <div className="lbl">No leftover Bunny videos.</div> : null}
+        {state === 'ready' && !wrong ? items.map((v, i) => (
+          <div className="yrow" key={v.guid} style={i === 0 ? { borderTop: 0 } : undefined}>
+            <div className="ymain">
+              <b style={{ overflowWrap: 'anywhere' }}>{v.title || v.guid}</b>
+              <div className="lbl">No post uses this video.</div>
+              <div className="lbl">{size(v.size)} · {age(v.uploaded)}</div>
+              {confirm === v.guid ? <div className="lbl ynote">Delete this video? It cannot be undone.</div> : null}
+            </div>
+            <div className="yside">
+              {confirm === v.guid ? (
+                <>
+                  <button className="ybtn" onClick={() => setConfirm(null)} disabled={pending}>Cancel</button>
+                  <button className="ybtn yprim" onClick={() => go([v.guid])} disabled={pending}>{pending ? 'Deleting...' : 'Yes, delete'}</button>
+                </>
+              ) : (
+                <button className="ybtn" onClick={() => { setNote(''); setConfirm(v.guid) }} disabled={pending}>Delete</button>
+              )}
+            </div>
+          </div>
+        )) : null}
+      </div>
+    </div>
+  )
+}
+
 export default function LeftoversPage({ c, items, onBack }: { c: Snapshot; items: LeftoverItem[]; onBack: () => void }) {
   const buckets = Array.from(new Set(items.map((i) => i.bucket)))
   return (
@@ -195,6 +278,7 @@ export default function LeftoversPage({ c, items, onBack }: { c: Snapshot; items
           )
         })
       )}
+      <BunnySection />
     </div>
   )
 }
