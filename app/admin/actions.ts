@@ -257,3 +257,46 @@ export async function deleteLeftoverFiles(bucket: string, names: string[], typed
   }
   return { result: deleted > 0 ? 'deleted' : 'nothing', deleted, skipped: wanted.length - deleted }
 }
+
+// Leftover Bunny videos (issue #41). The Bunny key lives only in Supabase, so both calls go to the checker function
+// (same secret and address as refreshNow). The list is read when the Leftover files page opens; Delete re-checks everything on the server:
+// only videos that are still unused and older than 24 hours are removed, and nothing at all when the list looks wrong. A deleted video cannot be brought back.
+export type BunnyLeftover = { guid: string; title: string; size: number; uploaded: string }
+export async function listBunnyLeftovers(): Promise<{ ok: boolean; total: number; looksWrong: boolean; items: BunnyLeftover[] }> {
+  await requireAdmin()
+  const secret = process.env.ADMIN_CHECK_SECRET
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const none = { ok: false, total: 0, looksWrong: false, items: [] as BunnyLeftover[] }
+  if (!secret || !base) return none
+  try {
+    const res = await fetch(`${base}${CHECK_PATH}?mode=bunny-list`, { method: 'POST', headers: { 'x-webhook-secret': secret }, cache: 'no-store', signal: AbortSignal.timeout(25000) })
+    const out = await res.json().catch(() => null)
+    if (!res.ok || !out || !out.ok || !Array.isArray(out.leftovers)) return none
+    return { ok: true, total: Number(out.total) || 0, looksWrong: !!out.looksWrong, items: out.leftovers as BunnyLeftover[] }
+  } catch {
+    return none
+  }
+}
+
+export async function deleteBunnyLeftovers(guids: string[]): Promise<{ result: string; deleted: number; skipped: number }> {
+  await requireAdmin()
+  const fail = (result: string) => ({ result, deleted: 0, skipped: 0 })
+  const secret = process.env.ADMIN_CHECK_SECRET
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!secret || !base) return fail('error')
+  if (!Array.isArray(guids) || guids.length === 0 || guids.length > 50 || guids.some((g) => typeof g !== 'string' || !/^[0-9a-f-]{36}$/i.test(g))) return fail('error')
+  try {
+    const res = await fetch(`${base}${CHECK_PATH}?mode=bunny-delete`, {
+      method: 'POST',
+      headers: { 'x-webhook-secret': secret, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guids }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(50000),
+    })
+    const out = await res.json().catch(() => null)
+    if (!out || typeof out.result !== 'string') return fail('error')
+    return { result: out.result, deleted: Number(out.deleted) || 0, skipped: Number(out.skipped) || 0 }
+  } catch {
+    return fail('error')
+  }
+}
