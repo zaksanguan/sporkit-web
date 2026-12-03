@@ -23,14 +23,20 @@ export async function POST(request: Request) {
   const fileType       = typeof body.fileType === 'string' ? body.fileType : ''
   const fileSize       = Number(body.fileSize)
   let restaurantId     = isUuid(body.restaurantId) ? body.restaurantId : null
+  const claimedUserId  = isUuid(body.appUserId) ? body.appUserId : null
 
   const db = supabaseAdmin()
 
   // Linked claim: the name always comes from the database, never from the browser.
   let claimStatus: string | null = null
+  let userId: string | null = null
   if (restaurantId) {
-    const { data: r } = await db.from('restaurants').select('name, claim_status').eq('id', restaurantId).maybeSingle()
-    if (r) { restaurantName = r.name; claimStatus = r.claim_status } else { restaurantId = null }
+    const { data: r } = await db.from('restaurants').select('name, claim_status, claimed_by').eq('id', restaurantId).maybeSingle()
+    if (r) {
+      restaurantName = r.name; claimStatus = r.claim_status
+      // #40: keep the app account only when it is the account that holds the pending claim on this restaurant.
+      if (claimedUserId && r.claim_status === 'pending' && r.claimed_by === claimedUserId) userId = claimedUserId
+    } else { restaurantId = null }
   }
 
   if (!restaurantName || !requesterName || !contact || !role || !proofType) {
@@ -53,7 +59,7 @@ export async function POST(request: Request) {
   if (signErr || !signed) return Response.json({ error: 'server' }, { status: 500 })
 
   const { error } = await db.from('claim_requests').insert({
-    id, restaurant_id: restaurantId, restaurant_name: restaurantName, requester_name: requesterName,
+    id, restaurant_id: restaurantId, user_id: userId, restaurant_name: restaurantName, requester_name: requesterName,
     requester_role: role, contact, proof_type: proofType, proof_path: path, notes: notes || null,
   })
   if (error) { console.error('claim insert', error); return Response.json({ error: 'server' }, { status: 500 }) }

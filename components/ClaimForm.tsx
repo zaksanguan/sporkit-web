@@ -14,7 +14,7 @@ const ERRORS: Record<string, string> = {
   already_claimed: 'This restaurant already has a verified owner. Email contact@sporkitapp.com with your proof and we will look into it.',
 }
 
-export default function ClaimForm({ restaurantId, restaurantName }: { restaurantId: string | null; restaurantName: string }) {
+export default function ClaimForm({ restaurantId, restaurantName, appUserId = null }: { restaurantId: string | null; restaurantName: string; appUserId?: string | null }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
@@ -37,6 +37,7 @@ export default function ClaimForm({ restaurantId, restaurantName }: { restaurant
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           restaurantId,
+          appUserId,
           restaurantName: restaurantId ? restaurantName : data.get('restaurantName'),
           requesterName: data.get('requesterName'),
           role: data.get('role'),

@@ -24,6 +24,7 @@ export async function POST(request: Request) {
       'New restaurant claim request on SporkIt', '',
       `Restaurant: ${row.restaurant_name}`,
       `Restaurant id: ${row.restaurant_id ?? '(not linked)'}`,
+      `App account: ${row.user_id ? `${row.user_id} (matches the account holding the pending claim)` : 'NOT LINKED to an app account (check before approving)'}`,
       `From: ${row.requester_name} (${row.requester_role})`,
       `Contact: ${row.contact}`,
       `Proof type: ${row.proof_type}`,
