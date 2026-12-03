@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 const MAX_BYTES = 10 * 1024 * 1024
@@ -19,6 +19,31 @@ export default function ClaimForm({ restaurantId, restaurantName, appUserId = nu
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
 
+  // Picker (only when the form was opened without a restaurant)
+  type Hit = { id: string; name: string; area: string; tags: string[]; verified: boolean }
+  const [query, setQuery] = useState('')
+  const [hits, setHits] = useState<Hit[]>([])
+  const [picked, setPicked] = useState<Hit | null>(null)
+  const [searching, setSearching] = useState(false)
+  const [searched, setSearched] = useState(false)
+
+  useEffect(() => {
+    if (restaurantId || picked) return
+    const q = query.trim()
+    if (q.length < 2) { setHits([]); setSearched(false); return }
+    setSearching(true)
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/claim/search?q=${encodeURIComponent(q)}`)
+        const out = await res.json().catch(() => ({}))
+        setHits(Array.isArray(out.results) ? out.results : [])
+      } catch { setHits([]) }
+      setSearched(true)
+      setSearching(false)
+    }, 300)
+    return () => clearTimeout(t)
+  }, [query, picked, restaurantId])
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (busy) return
@@ -36,9 +61,9 @@ export default function ClaimForm({ restaurantId, restaurantName, appUserId = nu
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          restaurantId,
+          restaurantId: restaurantId ?? picked?.id ?? null,
           appUserId,
-          restaurantName: restaurantId ? restaurantName : data.get('restaurantName'),
+          restaurantName: restaurantId ? restaurantName : (picked ? picked.name : query.trim()),
           requesterName: data.get('requesterName'),
           role: data.get('role'),
           contact: data.get('contact'),
@@ -98,10 +123,39 @@ export default function ClaimForm({ restaurantId, restaurantName, appUserId = nu
           <label>Restaurant</label>
           <div style={{ background: '#141414', border: '1px solid #262626', borderRadius: 10, padding: '12px 14px', fontSize: 16, color: '#888888' }}>{restaurantName}</div>
         </>
+      ) : picked ? (
+        <>
+          <label>Restaurant</label>
+          <div style={{ background: '#141414', border: '1px solid #262626', borderRadius: 10, padding: '12px 14px', fontSize: 16, color: '#888888', display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            <span>{picked.name}{picked.area ? ` · ${picked.area}` : ''}</span>
+            <button type="button" onClick={() => { setPicked(null); setHits([]) }} style={{ width: 'auto', margin: 0, padding: 0, background: 'none', color: '#FF8C00', fontSize: 14, fontWeight: 600, borderRadius: 0 }}>Change</button>
+          </div>
+        </>
       ) : (
         <>
-          <label htmlFor="restaurantName">Restaurant name *</label>
-          <input id="restaurantName" name="restaurantName" required maxLength={200} />
+          <label htmlFor="restaurantName">Find your restaurant *</label>
+          <input id="restaurantName" name="restaurantName" required maxLength={200} autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Type the restaurant name" />
+          {hits.length > 0 && (
+            <div role="listbox" style={{ marginTop: 8, border: '1px solid #262626', borderRadius: 10, overflow: 'hidden' }}>
+              {hits.map((h) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  disabled={h.verified}
+                  onClick={() => { setPicked(h); setHits([]) }}
+                  style={{ display: 'block', width: '100%', margin: 0, padding: '12px 14px', borderRadius: 0, background: '#141414', color: '#FFFFFF', textAlign: 'left', fontSize: 15, fontWeight: 600, borderBottom: '1px solid #262626' }}
+                >
+                  {h.name}
+                  <span style={{ display: 'block', fontSize: 13, fontWeight: 400, color: '#888888' }}>
+                    {h.verified ? 'Already has a verified owner' : [h.area, h.tags.join(', ')].filter(Boolean).join(' · ')}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <p style={{ fontSize: 13, color: '#888888', marginTop: 8, marginBottom: 0 }}>
+            {searching ? 'Searching...' : searched && hits.length === 0 ? 'No match on SporkIt. You can still send the request with this name and we will look into it.' : 'Pick your restaurant from the list so we link your request to it.'}
+          </p>
         </>
       )}
 
