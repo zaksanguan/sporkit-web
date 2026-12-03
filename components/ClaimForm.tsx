@@ -97,7 +97,7 @@ export default function ClaimForm({ restaurantId, restaurantName, appUserId = nu
   if (done) {
     return (
       <div style={{ textAlign: 'center', paddingTop: 48 }}>
-        <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true" style={{ marginBottom: 16 }}>
+        <svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true" style={{ margin: '0 auto 16px' }}>
           <circle cx="36" cy="36" r="34" stroke="#1BAF7A" strokeWidth="4" />
           <path d="M22 37l10 10 18-21" stroke="#1BAF7A" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
