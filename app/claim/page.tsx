@@ -13,6 +13,8 @@ type Props = { searchParams: Promise<{ [key: string]: string | string[] | undefi
 export default async function ClaimPage({ searchParams }: Props) {
   const sp = await searchParams
   const r = typeof sp.r === 'string' && /^[0-9a-f-]{36}$/i.test(sp.r) ? sp.r : null
+  // u = the app account that opened this form from the app (#40). The API only keeps it when it matches the pending claimer.
+  const u = typeof sp.u === 'string' && /^[0-9a-f-]{36}$/i.test(sp.u) ? sp.u : null
 
   let restaurant: { id: string; name: string; claim_status: string | null } | null = null
   if (r) {
@@ -73,7 +75,7 @@ export default async function ClaimPage({ searchParams }: Props) {
             <p>If you are the real owner, email <a href="mailto:contact@sporkitapp.com">contact@sporkitapp.com</a> with your proof and we will look into it.</p>
           </>
         ) : (
-          <ClaimForm restaurantId={restaurant?.id ?? null} restaurantName={restaurant?.name ?? ''} />
+          <ClaimForm restaurantId={restaurant?.id ?? null} restaurantName={restaurant?.name ?? ''} appUserId={restaurant ? u : null} />
         )}
       </div>
       <SiteFooter narrow={560} />
