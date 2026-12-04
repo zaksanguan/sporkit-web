@@ -351,3 +351,17 @@ export async function approveTranslations(keys: string[]): Promise<{ result: str
   }
   return { result: 'done', approved: ok.length, skipped }
 }
+
+// Thai lines for the Review tab. Loaded when the Thai section opens (not with the dashboard, so the dashboard stays light).
+export async function loadTranslations(): Promise<{ rows: { key: string; text: string; english: string | null; approved: boolean; updated_at: string }[]; problem: string }> {
+  await requireAdmin()
+  const db = supabaseAdmin()
+  const rows: { key: string; text: string; english: string | null; approved: boolean; updated_at: string }[] = []
+  for (let from = 0; from < 5000; from += 1000) {
+    const { data, error } = await db.from('translations').select('key,text,english,approved,updated_at').eq('lang', 'th').order('key').range(from, from + 999)
+    if (error) return { rows: [], problem: 'The translations table cannot be read yet. It is created when the Thai release is prepared.' }
+    rows.push(...(data ?? []))
+    if (!data || data.length < 1000) break
+  }
+  return { rows, problem: '' }
+}
