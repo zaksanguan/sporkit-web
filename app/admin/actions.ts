@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { supabaseAdmin } from '../../lib/supabaseAdmin'
 import { verifyTotp } from '../../lib/admin/totp'
 import { fetchPlaceDetails, findCandidates, hasKey } from '../../lib/admin/googlePlaces'
+import { placeholderProblem } from '../../lib/admin/translations'
 import { ADMIN_COOKIE, createSessionToken, readAdminEnv, requireAdmin, safeEqual } from '../../lib/admin/session'
 
 const MAX_FAILS = 8            // wrong tries in the window below, counted for the whole page (one admin)
@@ -299,4 +300,31 @@ export async function deleteBunnyLeftovers(guids: string[]): Promise<{ result: s
   } catch {
     return fail('error')
   }
+}
+
+// Translations page (Thai, dormant until the Thai release). Table supabase/sql/translations.sql in the app repo (service role writes only).
+// Editing a line keeps its approval as it is: an approved line goes live in the app right away, so the page warns about that.
+// Results: saved | approved | unapproved | not_found | too_long | empty | bad_placeholders | error.
+export async function saveTranslation(key: string, text: string): Promise<{ result: string; message?: string }> {
+  await requireAdmin()
+  if (typeof key !== 'string' || !key || key.length > 200 || typeof text !== 'string') return { result: 'error' }
+  const t = text.replace(/\r\n/g, '\n').trim()
+  if (!t) return { result: 'empty' }
+  if (t.length > 2000) return { result: 'too_long' }
+  const db = supabaseAdmin()
+  const { data: row, error: e1 } = await db.from('translations').select('english').eq('lang', 'th').eq('key', key).maybeSingle()
+  if (e1) return { result: 'error' }
+  if (!row) return { result: 'not_found' }
+  const problem = placeholderProblem(row.english, t)
+  if (problem) return { result: 'bad_placeholders', message: problem }
+  const { error } = await db.from('translations').update({ text: t }).eq('lang', 'th').eq('key', key)
+  return { result: error ? 'error' : 'saved' }
+}
+export async function setTranslationApproved(key: string, approved: boolean): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof key !== 'string' || !key || key.length > 200) return { result: 'error' }
+  const { data, error } = await supabaseAdmin().from('translations').update({ approved: !!approved }).eq('lang', 'th').eq('key', key).select('key')
+  if (error) return { result: 'error' }
+  if (!data || data.length === 0) return { result: 'not_found' }
+  return { result: approved ? 'approved' : 'unapproved' }
 }
