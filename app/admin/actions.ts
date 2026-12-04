@@ -328,3 +328,26 @@ export async function setTranslationApproved(key: string, approved: boolean): Pr
   if (!data || data.length === 0) return { result: 'not_found' }
   return { result: approved ? 'approved' : 'unapproved' }
 }
+
+// Approve many lines in one go (the "Approve all shown" button). The server
+// re-checks every line's placeholders and skips any that would break the app.
+export async function approveTranslations(keys: string[]): Promise<{ result: string; approved?: number; skipped?: number }> {
+  await requireAdmin()
+  if (!Array.isArray(keys) || keys.length === 0 || keys.length > 1500) return { result: 'error' }
+  const clean = keys.filter((k) => typeof k === 'string' && k.length > 0 && k.length <= 200)
+  const db = supabaseAdmin()
+  const { data, error } = await db.from('translations').select('key, text, english, approved').eq('lang', 'th').in('key', clean)
+  if (error || !data) return { result: 'error' }
+  const ok: string[] = []
+  let skipped = 0
+  for (const r of data) {
+    if (r.approved) continue
+    if (!r.text || !r.text.trim() || placeholderProblem(r.english, r.text)) { skipped++; continue }
+    ok.push(r.key)
+  }
+  if (ok.length > 0) {
+    const { error: e2 } = await db.from('translations').update({ approved: true }).eq('lang', 'th').in('key', ok)
+    if (e2) return { result: 'error' }
+  }
+  return { result: 'done', approved: ok.length, skipped }
+}

@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLogo from '../AdminLogo'
-import { saveTranslation, setTranslationApproved } from '../actions'
+import { saveTranslation, setTranslationApproved, approveTranslations } from '../actions'
 import { placeholderProblem } from '../../../lib/admin/translations'
 
 export type TranslationRow = { key: string; text: string; english: string | null; approved: boolean; updated_at: string }
@@ -73,6 +73,10 @@ export default function TranslationsPage({ rows, problem }: { rows: TranslationR
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<'all' | 'open' | 'approved'>('all')
   const [page, setPage] = useState(0)
+  const router = useRouter()
+  const [bulkBusy, startBulk] = useTransition()
+  const [confirmBulk, setConfirmBulk] = useState(false)
+  const [bulkNote, setBulkNote] = useState('')
 
   const approvedCount = rows.filter((r) => r.approved).length
   const list = useMemo(() => {
@@ -87,6 +91,17 @@ export default function TranslationsPage({ rows, problem }: { rows: TranslationR
   const pages = Math.max(1, Math.ceil(list.length / PAGE))
   const at = Math.min(page, pages - 1)
   const shown = list.slice(at * PAGE, at * PAGE + PAGE)
+  const toApprove = list.filter((r) => !r.approved && !placeholderProblem(r.english, r.text))
+
+  function approveAll() {
+    setBulkNote('')
+    startBulk(async () => {
+      const out = await approveTranslations(toApprove.map((r) => r.key))
+      setConfirmBulk(false)
+      setBulkNote(out.result === 'done' ? `Approved ${out.approved} lines${out.skipped ? `, skipped ${out.skipped} with a placeholder problem` : ''}.` : MSG.error)
+      router.refresh()
+    })
+  }
 
   return (
     <div className="wrap">
@@ -111,6 +126,24 @@ export default function TranslationsPage({ rows, problem }: { rows: TranslationR
               <button type="button" className={'tagchip' + (filter === 'open' ? ' on' : '')} onClick={() => { setFilter('open'); setPage(0) }}>Not approved ({rows.length - approvedCount})</button>
               <button type="button" className={'tagchip' + (filter === 'approved' ? ' on' : '')} onClick={() => { setFilter('approved'); setPage(0) }}>Approved ({approvedCount})</button>
             </div>
+          </div>
+          <div className="card" style={{ marginBottom: 12 }}>
+            {!confirmBulk ? (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <button type="button" className="tagchip" onClick={() => { setBulkNote(''); setConfirmBulk(true) }} disabled={bulkBusy || toApprove.length === 0}>Approve all shown ({toApprove.length})</button>
+                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{toApprove.length === 0 ? 'Nothing left to approve in this list.' : 'Covers every not-approved line in the current search and filter, not just this page.'}</span>
+                {bulkNote ? <span style={{ fontSize: 13, color: 'var(--text-success)' }}>{bulkNote}</span> : null}
+              </div>
+            ) : (
+              <div>
+                <div style={{ fontWeight: 600 }}>Approve {toApprove.length} lines?</div>
+                <div className="lbl">They go live in the app within minutes. You can still edit or unapprove any line afterwards.</div>
+                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                  <button type="button" className="tagchip on" onClick={approveAll} disabled={bulkBusy}>{bulkBusy ? 'Approving...' : 'Yes, approve'}</button>
+                  <button type="button" className="tagchip" onClick={() => setConfirmBulk(false)} disabled={bulkBusy}>Cancel</button>
+                </div>
+              </div>
+            )}
           </div>
           {shown.length === 0 ? <div className="sum-l">No lines match.</div> : shown.map((r) => <Line key={r.key + r.updated_at} r={r} />)}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', margin: '14px 0' }}>
