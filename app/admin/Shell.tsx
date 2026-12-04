@@ -11,6 +11,7 @@ import PendingPage, { type PendingItem } from './PendingPage'
 import PlacesPage, { type PlaceItem } from './PlacesPage'
 import LeftoversPage, { type LeftoverItem } from './LeftoversPage'
 import UsersPanel from './UsersPanel'
+import ThaiPanel from './ThaiPanel'
 import type { UserStats } from './userStats'
 import { CARD_CLASS, LOGOS, PLAIN_LOGOS, StatusPill, type Level, type Snapshot } from './status'
 
@@ -41,6 +42,7 @@ function ago(ms: number): string {
 export default function Shell({ snapshots, stats, youtube, pending: pendingVideos, places, leftovers }: { snapshots: Snapshot[]; stats: UserStats; youtube: YoutubeItem[]; pending: PendingItem[]; places: PlaceItem[]; leftovers: LeftoverItem[] }) {
   const router = useRouter()
   const [tab, setTab] = useState<Tab>('client')
+  const [reviewSection, setReviewSection] = useState<'videos' | 'thai'>('videos')
   const [group, setGroup] = useState<Group>('all')
   const [view, setView] = useState<'bunny' | 'youtube' | 'places' | 'leftovers' | null>(null)
   const [pending, start] = useTransition()
@@ -159,14 +161,14 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
             {watch.length > 0 ? <span className="bd bd-w" aria-label={`${watch.length} to watch`}>{watch.length}</span> : null}
           </button>
           <button className={'tab' + (tab === 'videos' ? ' on' : '')} onClick={() => setTab('videos')}>
-            Videos
+            Review
             {pendingVideos.length > 0 ? <span className="bd bd-n" aria-label={`${pendingVideos.length} waiting for review`}>{pendingVideos.length}</span> : null}
           </button>
         </nav>
       </div>
       <div className="upd">
         <span className="ptw">
-          <span className="pt">{tab === 'server' ? 'Status summary' : tab === 'videos' ? 'Video review' : 'User activity summary'}</span>
+          <span className="pt">{tab === 'server' ? 'Status summary' : tab === 'videos' ? 'Review' : 'User activity summary'}</span>
           {checker ? (
             <StatusPill
               level={checkerStopped ? 'act' : 'fine'}
@@ -180,7 +182,6 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
           </button>
           <span>{newest ? `Updated ${ago(now - newest)}` : 'No data yet'}</span>
           <span className="sep" aria-hidden="true" />
-          <a className="out" href="/admin/translations">Thai</a>
           <form action={logout}><button className="out" type="submit">Sign out</button></form>
         </span>
       </div>
@@ -262,7 +263,13 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
           </>
         )
       ) : tab === 'videos' ? (
-        <PendingPage items={pendingVideos} />
+        <>
+          <div className="tagchips" role="tablist" aria-label="What to review" style={{ margin: '0 0 12px' }}>
+            <button type="button" role="tab" aria-selected={reviewSection === 'videos'} className={'tagchip' + (reviewSection === 'videos' ? ' on' : '')} onClick={() => setReviewSection('videos')}>Videos{pendingVideos.length > 0 ? ` (${pendingVideos.length})` : ''}</button>
+            <button type="button" role="tab" aria-selected={reviewSection === 'thai'} className={'tagchip' + (reviewSection === 'thai' ? ' on' : '')} onClick={() => setReviewSection('thai')}>Thai</button>
+          </div>
+          {reviewSection === 'videos' ? <PendingPage items={pendingVideos} /> : <ThaiPanel />}
+        </>
       ) : (
         <UsersPanel s={stats} />
       )}

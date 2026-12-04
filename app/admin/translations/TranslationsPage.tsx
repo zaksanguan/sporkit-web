@@ -1,8 +1,6 @@
 'use client'
 
 import { useMemo, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
-import AdminLogo from '../AdminLogo'
 import { saveTranslation, setTranslationApproved, approveTranslations } from '../actions'
 import { placeholderProblem } from '../../../lib/admin/translations'
 
@@ -16,8 +14,7 @@ const MSG: Record<string, string> = {
   error: 'Something went wrong. Nothing was changed.',
 }
 
-function Line({ r }: { r: TranslationRow }) {
-  const router = useRouter()
+function Line({ r, onChanged }: { r: TranslationRow; onChanged: () => void }) {
   const [busy, start] = useTransition()
   const [draft, setDraft] = useState(r.text)
   const [note, setNote] = useState('')
@@ -29,7 +26,7 @@ function Line({ r }: { r: TranslationRow }) {
     start(async () => {
       const out = await saveTranslation(r.key, draft)
       setNote(out.result === 'saved' ? 'Saved.' : out.message || MSG[out.result] || MSG.error)
-      router.refresh()
+      onChanged()
     })
   }
   function toggle() {
@@ -37,7 +34,7 @@ function Line({ r }: { r: TranslationRow }) {
     start(async () => {
       const out = await setTranslationApproved(r.key, !r.approved)
       if (MSG[out.result]) setNote(MSG[out.result])
-      router.refresh()
+      onChanged()
     })
   }
 
@@ -69,11 +66,10 @@ function Line({ r }: { r: TranslationRow }) {
   )
 }
 
-export default function TranslationsPage({ rows, problem }: { rows: TranslationRow[]; problem: string }) {
+export default function TranslationsPage({ rows, problem, onChanged }: { rows: TranslationRow[]; problem: string; onChanged: () => void }) {
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<'all' | 'open' | 'approved'>('all')
   const [page, setPage] = useState(0)
-  const router = useRouter()
   const [bulkBusy, startBulk] = useTransition()
   const [confirmBulk, setConfirmBulk] = useState(false)
   const [bulkNote, setBulkNote] = useState('')
@@ -99,16 +95,12 @@ export default function TranslationsPage({ rows, problem }: { rows: TranslationR
       const out = await approveTranslations(toApprove.map((r) => r.key))
       setConfirmBulk(false)
       setBulkNote(out.result === 'done' ? `Approved ${out.approved} lines${out.skipped ? `, skipped ${out.skipped} with a placeholder problem` : ''}.` : MSG.error)
-      router.refresh()
+      onChanged()
     })
   }
 
   return (
-    <div className="wrap">
-      <div className="hdr">
-        <AdminLogo />
-        <a className="out" href="/admin">Back to dashboard</a>
-      </div>
+    <div>
       <div className="upd">
         <span className="pt">Thai translations</span>
         <span className="rt">{rows.length ? `${approvedCount} of ${rows.length} approved` : ''}</span>
@@ -145,7 +137,7 @@ export default function TranslationsPage({ rows, problem }: { rows: TranslationR
               </div>
             )}
           </div>
-          {shown.length === 0 ? <div className="sum-l">No lines match.</div> : shown.map((r) => <Line key={r.key + r.updated_at} r={r} />)}
+          {shown.length === 0 ? <div className="sum-l">No lines match.</div> : shown.map((r) => <Line key={r.key + r.updated_at} r={r} onChanged={onChanged} />)}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', margin: '14px 0' }}>
             <button type="button" className="tagchip" onClick={() => setPage(Math.max(0, at - 1))} disabled={at === 0}>Previous</button>
             <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Page {at + 1} of {pages} ({list.length} lines)</span>
