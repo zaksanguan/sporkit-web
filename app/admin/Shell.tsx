@@ -180,6 +180,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
           </button>
           <span>{newest ? `Updated ${ago(now - newest)}` : 'No data yet'}</span>
           <span className="sep" aria-hidden="true" />
+          <a className="out" href="/admin/translations">Thai</a>
           <form action={logout}><button className="out" type="submit">Sign out</button></form>
         </span>
       </div>
