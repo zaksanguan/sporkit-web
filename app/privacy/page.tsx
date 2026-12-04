@@ -66,7 +66,7 @@ export default function PrivacyPage() {
           </a>
 
           <h1>Privacy Policy</h1>
-          <p className="meta">Last updated: November 2026</p>
+          <p className="meta">Last updated: December 2026</p>
 
           <p>SporkIt ("we", "us", or "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and share information when you use the SporkIt app and website (sporkitapp.com).</p>
 
@@ -81,6 +81,7 @@ export default function PrivacyPage() {
             <li><strong>Push notification token</strong> — if you allow notifications, an identifier for your phone so we can send you alerts.</li>
             <li><strong>Restaurant claims</strong> — restaurant owners who claim a restaurant on our website send us their name, role, contact details (phone, LINE ID or email) and a proof document. These are stored privately and used only to check the claim.</li>
             <li><strong>Crash and diagnostic data</strong> — if the app crashes or hits an error, we receive a technical report with the error details, your device model, operating system version and app version. We do not intentionally include your name, phone number or other profile details in these reports.</li>
+            <li><strong>Anonymous usage data</strong> — the app records simple events, such as that the app was opened, which screens were viewed, and whether an upload or a sign-up step worked or failed. These events are tied to a random identifier created on your phone. The identifier is not linked to your account, your name or your phone number. We keep these events for 90 days and then delete them.</li>
           </ul>
 
           <h2>2. How We Use Your Information</h2>
@@ -92,6 +93,7 @@ export default function PrivacyPage() {
             <li>To send you OTP verification codes via SMS (Twilio)</li>
             <li>To detect and prevent spam, abuse, and policy violations</li>
             <li>To find and fix crashes and bugs</li>
+            <li>To understand how the app is used and to spot problems early</li>
             <li>To improve and develop SporkIt features</li>
           </ul>
 
