@@ -144,6 +144,26 @@ export async function reviewPending(videoId: string, approve: boolean): Promise<
   return { result: data }
 }
 
+// The Dish field on the Pending videos page. Server-side functions supabase/sql/admin_pending_dish.sql (service role only).
+// Set results: set | added | cleared | not_found | not_pending | invalid | bad_cuisine | error. A dish that is not on the curated list
+// needs a cuisine and is added to the list (so the app's dish picker and flavor data know it).
+export type DishOption = { name: string; cuisine: string | null }
+export async function listDishes(): Promise<DishOption[]> {
+  await requireAdmin()
+  const { data, error } = await supabaseAdmin().rpc('admin_dish_list')
+  if (error || !Array.isArray(data)) return []
+  return data as DishOption[]
+}
+export async function setPendingDish(videoId: string, dish: string, cuisine?: string): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof videoId !== 'string' || !UUID.test(videoId)) return { result: 'not_found' }
+  const d = typeof dish === 'string' ? dish.slice(0, 80) : ''
+  const c = typeof cuisine === 'string' && cuisine ? cuisine : null
+  const { data, error } = await supabaseAdmin().rpc('admin_set_pending_dish', { p_video_id: videoId, p_dish: d, p_cuisine: c })
+  if (error || typeof data !== 'string') return { result: 'error' }
+  return { result: data }
+}
+
 // "Wrong place?" on the Pending videos page (part 1): look for a restaurant we already have, then move a pending video to it.
 // Server-side functions supabase/sql/admin_pending_move.sql (service role only). Move results: moved | not_found | not_pending |
 // restaurant_not_found | restaurant_closed | same_restaurant | error. Only the video's restaurant changes; it stays pending.
