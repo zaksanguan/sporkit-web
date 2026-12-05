@@ -56,12 +56,13 @@ const FLAG_WORDS: Record<string, string> = {
   BRANCH: 'A chain: check it is the right branch',
   'NAME-ONLY': 'Place found by name only',
   FAR: 'Far from Bangkok (over 80 km)',
+  'MAP-MISMATCH': 'The Maps link points to a different place: check it',
 }
 
 // Short names for the filter buttons (the row chips keep the longer wording above).
 const FLAG_SHORT: Record<string, string> = {
   LIST: 'List', TOUR: 'Tour', RECIPE: 'Recipe', COOKING: 'Cooking', MUKBANG: 'Mukbang', VLOG: 'Vlog',
-  'OWN-CHANNEL': 'Own channel', BRANCH: 'Chain / branch', 'NAME-ONLY': 'Name only', FAR: 'Far from Bangkok',
+  'OWN-CHANNEL': 'Own channel', BRANCH: 'Chain / branch', 'NAME-ONLY': 'Name only', FAR: 'Far from Bangkok', 'MAP-MISMATCH': 'Map mismatch',
 }
 
 function length(sec: number | null): string {
