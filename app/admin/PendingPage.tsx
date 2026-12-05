@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { addPlaceAndMove, findGooglePlaces, movePendingVideo, reviewPending, searchRestaurants, setRestaurantTags, type PlaceHit, type RestaurantHit } from './actions'
+import { addPlaceAndMove, findGooglePlaces, listDishes, movePendingVideo, reviewPending, searchRestaurants, setPendingDish, setRestaurantTags, type DishOption, type PlaceHit, type RestaurantHit } from './actions'
 
 // One row from the database function admin_pending_list (supabase/sql/admin_pending_videos.sql).
 export type PendingItem = {
@@ -22,6 +22,7 @@ export type PendingItem = {
   flags: string[]
   note: string | null
   saved_at: string
+  dish_name: string | null
 }
 
 const MSG: Record<string, string> = {
@@ -31,7 +32,8 @@ const MSG: Record<string, string> = {
   restaurant_closed: 'This restaurant is marked closed, so the video cannot go live.',
   no_tags: 'The restaurant has no cuisine tags. Tag it first, then approve.',
   already_tagged: 'This restaurant already has tags. Refresh the page.',
-  invalid: 'Pick 1 to 5 tags from the list.',
+  invalid: 'Pick 1 to 5 tags from the list. (A dish name needs 2 to 60 characters.)',
+  bad_cuisine: 'Pick a cuisine for the new dish.',
   restaurant_not_found: 'That restaurant was not found. Search again.',
   same_restaurant: 'The video is already on that restaurant.',
   no_key: 'Google search is not set up yet: GOOGLE_PLACES_API_KEY is missing on Vercel.',
@@ -68,6 +70,91 @@ const FLAG_SHORT: Record<string, string> = {
 function length(sec: number | null): string {
   if (!sec || sec < 0) return 'length unknown'
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+}
+
+// Cuisines a NEW dish can have (same list as supabase/sql/admin_pending_dish.sql).
+const DISH_CUISINES = ['Thai', 'Japanese', 'Korean', 'Chinese', 'Italian', 'French', 'Western', 'Indian', 'Middle Eastern', 'African', 'Soul Food', 'Fusion', 'Street food', 'Mexican', 'Vietnamese', 'Filipino', 'Mediterranean', 'Other']
+
+// The dish list loads once, the first time any Dish box is used.
+let dishCache: DishOption[] | null = null
+
+// The seed script writes "Dish idea: X (why): check." in the note when it was not sure: offer X as one tap.
+function dishIdea(note: string | null): string | null {
+  const m = /Dish idea: (.+?) \(/.exec(note || '')
+  return m ? m[1] : null
+}
+
+function DishField({ it, onNote }: { it: PendingItem; onNote: (m: string) => void }) {
+  const router = useRouter()
+  const [busy, start] = useTransition()
+  const [open, setOpen] = useState(false)
+  const [term, setTerm] = useState('')
+  const [list, setList] = useState<DishOption[]>(dishCache ?? [])
+  const [cuisine, setCuisine] = useState('')
+  const idea = dishIdea(it.note)
+
+  useEffect(() => {
+    if (!open || dishCache) return
+    let stale = false
+    listDishes().then((d) => { dishCache = d; if (!stale) setList(d) })
+    return () => { stale = true }
+  }, [open])
+
+  const t = term.trim()
+  const lower = t.toLowerCase()
+  const matches = t.length < 1 ? [] : list.filter((d) => d.name.toLowerCase().includes(lower)).slice(0, 6)
+  const exact = list.find((d) => d.name.toLowerCase() === lower)
+
+  function save(dish: string, c?: string) {
+    onNote('')
+    start(async () => {
+      const r = await setPendingDish(it.video_id, dish, c)
+      if (r.result === 'set' || r.result === 'added' || r.result === 'cleared') {
+        if (r.result === 'added') dishCache = null // the list grew: reload it next time
+        setOpen(false); setTerm(''); setCuisine('')
+      } else {
+        onNote(MSG[r.result] || MSG.error)
+      }
+      router.refresh()
+    })
+  }
+
+  return (
+    <div className="dishpick">
+      <div className="lbl">
+        Dish: <b>{it.dish_name || 'none yet'}</b>
+        {!it.dish_name && idea ? <> · idea: <button type="button" className="ybtn" onClick={() => save(idea)} disabled={busy}>Use {idea}</button></> : null}
+        {' '}<button type="button" className="ybtn" onClick={() => { setOpen((o) => !o); setTerm(''); setCuisine('') }} disabled={busy}>{open ? 'Close' : it.dish_name ? 'Change' : 'Set dish'}</button>
+        {it.dish_name ? <> <button type="button" className="ybtn" onClick={() => save('')} disabled={busy}>Clear</button></> : null}
+      </div>
+      {open ? (
+        <div className="tagpick">
+          <input type="text" value={term} onChange={(e) => { setTerm(e.target.value); setCuisine('') }} placeholder="Type the dish: som tum, pizza, hot pot..." aria-label="Dish name" maxLength={60} autoFocus />
+          {matches.length > 0 ? (
+            <ul className="mhits">
+              {matches.map((d) => (
+                <li key={d.name} className="mhit">
+                  <div className="mtext"><b>{d.name}</b><div className="lbl">{d.cuisine || 'no cuisine'}</div></div>
+                  <button type="button" className="ybtn yprim" onClick={() => save(d.name)} disabled={busy}>Use</button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {t.length >= 2 && !exact ? (
+            <>
+              <div className="lbl">Not on the list? Add "{t}" as a new dish. Pick its cuisine:</div>
+              <div className="tagchips">
+                {DISH_CUISINES.map((c) => (
+                  <button key={c} type="button" className={'tagchip' + (cuisine === c ? ' on' : '')} onClick={() => setCuisine(c)} disabled={busy}>{c}</button>
+                ))}
+              </div>
+              <button type="button" className="ybtn yprim" onClick={() => save(t, cuisine)} disabled={busy || !cuisine}>{busy ? 'Saving...' : 'Add dish and use it'}</button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 function Row({ it, first }: { it: PendingItem; first: boolean }) {
@@ -208,6 +295,7 @@ function Row({ it, first }: { it: PendingItem; first: boolean }) {
           <li>The restaurant already has {it.live_videos} live video{it.live_videos === 1 ? '' : 's'}</li>
           {it.note ? <li>{it.note}</li> : null}
         </ul>
+        <DishField it={it} onNote={setNote} />
         {noTags && it.restaurant_id && it.restaurant_status !== 'closed' ? (
           <div className="tagpick">
             <div className="lbl">Tag {it.restaurant_name || 'this restaurant'} (pick up to 5), then approve:</div>
