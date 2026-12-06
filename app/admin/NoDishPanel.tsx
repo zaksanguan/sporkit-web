@@ -21,6 +21,7 @@ function Row({ it, list, onSaved, first }: { it: NoDishItem; list: DishOption[];
   const [term, setTerm] = useState('')
   const [cuisine, setCuisine] = useState('')
   const [note, setNote] = useState('')
+  const [saving, setSaving] = useState('')
   const t = term.trim()
   const lower = t.toLowerCase()
   const matches = t.length < 1 ? [] : list.filter((d) => d.name.toLowerCase().includes(lower)).slice(0, 6)
@@ -28,10 +29,11 @@ function Row({ it, list, onSaved, first }: { it: NoDishItem; list: DishOption[];
 
   function save(dish: string, c?: string) {
     setNote('')
+    setSaving(dish)
     start(async () => {
       const r = await setLiveDish(it.video_id, dish, c)
       if (r.result === 'set' || r.result === 'added') onSaved(r.result === 'added')
-      else setNote(MSG[r.result] || MSG.error)
+      else { setNote(MSG[r.result] || MSG.error); setSaving('') }
     })
   }
 
@@ -62,7 +64,7 @@ function Row({ it, list, onSaved, first }: { it: NoDishItem; list: DishOption[];
                 {matches.map((d) => (
                   <li key={d.name} className="mhit">
                     <div className="mtext"><b>{d.name}</b><div className="lbl">{d.cuisine || 'no cuisine'}</div></div>
-                    <button type="button" className="ybtn yprim" onClick={() => save(d.name)} disabled={busy}>{busy ? 'Saving...' : 'Use'}</button>
+                    <button type="button" className="ybtn yprim" onClick={() => save(d.name)} disabled={busy}>{busy && saving === d.name ? 'Saving...' : 'Use'}</button>
                   </li>
                 ))}
               </ul>
@@ -75,7 +77,7 @@ function Row({ it, list, onSaved, first }: { it: NoDishItem; list: DishOption[];
                     <button key={c} type="button" className={'tagchip' + (cuisine === c ? ' on' : '')} onClick={() => setCuisine(c)} disabled={busy}>{c}</button>
                   ))}
                 </div>
-                <button type="button" className="ybtn yprim" onClick={() => save(t, cuisine)} disabled={busy || !cuisine}>{busy ? 'Saving...' : 'Add dish and use it'}</button>
+                <button type="button" className="ybtn yprim" onClick={() => save(t, cuisine)} disabled={busy || !cuisine}>{busy && saving === t ? 'Saving...' : 'Add dish and use it'}</button>
               </>
             ) : null}
           </div>
