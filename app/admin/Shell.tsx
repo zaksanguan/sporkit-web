@@ -267,8 +267,8 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
         <>
           <div className="tagchips" role="tablist" aria-label="What to review" style={{ margin: '0 0 12px' }}>
             <button type="button" role="tab" aria-selected={reviewSection === 'videos'} className={'tagchip' + (reviewSection === 'videos' ? ' on' : '')} onClick={() => setReviewSection('videos')}>Videos{pendingVideos.length > 0 ? ` (${pendingVideos.length})` : ''}</button>
-            <button type="button" role="tab" aria-selected={reviewSection === 'nodish'} className={'tagchip' + (reviewSection === 'nodish' ? ' on' : '')} onClick={() => setReviewSection('nodish')}>No dish</button>
-            <button type="button" role="tab" aria-selected={reviewSection === 'thai'} className={'tagchip' + (reviewSection === 'thai' ? ' on' : '')} onClick={() => setReviewSection('thai')}>Thai</button>
+            <button type="button" role="tab" aria-selected={reviewSection === 'nodish'} className={'tagchip' + (reviewSection === 'nodish' ? ' on' : '')} onClick={() => setReviewSection('nodish')}>Dish titles</button>
+            <button type="button" role="tab" aria-selected={reviewSection === 'thai'} className={'tagchip' + (reviewSection === 'thai' ? ' on' : '')} onClick={() => setReviewSection('thai')}>Thai translations</button>
           </div>
           {reviewSection === 'videos' ? <PendingPage items={pendingVideos} /> : reviewSection === 'nodish' ? <NoDishPanel /> : <ThaiPanel />}
         </>
