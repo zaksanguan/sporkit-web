@@ -188,3 +188,7 @@
 .adm .msearch input{flex:1 1 auto;min-width:0}
 .adm .tagpick input[type=text]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-1);color:var(--text-primary);font:inherit;font-size:15px}
 .adm .tagpick input[type=text]:focus{outline:2px solid #FF8C00;outline-offset:1px}
+.adm .ndrow{align-items:flex-start;flex-wrap:nowrap}
+.adm .ndthumb{flex:none;display:block;width:128px;height:72px;border-radius:8px;overflow:hidden;background:var(--border)}
+.adm .ndthumb img{width:128px;height:72px;object-fit:cover;display:block}
+@media (max-width:560px){.adm .ndrow{flex-wrap:wrap}}

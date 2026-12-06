@@ -164,6 +164,36 @@ export async function setPendingDish(videoId: string, dish: string, cuisine?: st
   return { result: data }
 }
 
+// The "No dish" list in the Review tab: live YouTube videos that have no dish yet, and setting one. Server-side functions
+// supabase/sql/admin_nodish.sql (service role only). A dish is only ever ADDED to a video that has none (never changed or cleared).
+// Set results: set | added | not_found | not_dishless | invalid | bad_cuisine | error.
+export type NoDishItem = {
+  video_id: string
+  youtube_video_id: string
+  title: string | null
+  restaurant_name: string | null
+  tags: string[]
+  is_vertical: boolean | null
+  total: number
+}
+export async function loadNoDish(limit: number): Promise<{ rows: NoDishItem[]; total: number; problem: string }> {
+  await requireAdmin()
+  const n = typeof limit === 'number' && limit >= 1 ? Math.min(Math.floor(limit), 200) : 25
+  const { data, error } = await supabaseAdmin().rpc('admin_nodish_list', { p_limit: n })
+  if (error || !Array.isArray(data)) return { rows: [], total: 0, problem: 'The list could not be read. Has supabase/sql/admin_nodish.sql been run?' }
+  const rows = data as NoDishItem[]
+  return { rows, total: rows.length > 0 ? Number(rows[0].total) : 0, problem: '' }
+}
+export async function setLiveDish(videoId: string, dish: string, cuisine?: string): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof videoId !== 'string' || !UUID.test(videoId)) return { result: 'not_found' }
+  const d = typeof dish === 'string' ? dish.slice(0, 80) : ''
+  const c = typeof cuisine === 'string' && cuisine ? cuisine : null
+  const { data, error } = await supabaseAdmin().rpc('admin_set_live_dish', { p_video_id: videoId, p_dish: d, p_cuisine: c })
+  if (error || typeof data !== 'string') return { result: 'error' }
+  return { result: data }
+}
+
 // "Wrong place?" on the Pending videos page (part 1): look for a restaurant we already have, then move a pending video to it.
 // Server-side functions supabase/sql/admin_pending_move.sql (service role only). Move results: moved | not_found | not_pending |
 // restaurant_not_found | restaurant_closed | same_restaurant | error. Only the video's restaurant changes; it stays pending.
