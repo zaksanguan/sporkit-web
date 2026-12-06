@@ -1,5 +1,6 @@
 'use client'
 
+import { screenOf } from './screenLabels'
 import { useMemo, useState, useTransition } from 'react'
 import { saveTranslation, setTranslationApproved, approveTranslations } from '../actions'
 import { placeholderProblem } from '../../../lib/admin/translations'
@@ -41,7 +42,10 @@ function Line({ r, onChanged }: { r: TranslationRow; onChanged: () => void }) {
   return (
     <div className="card" style={{ marginBottom: 10, padding: '14px 16px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <code style={{ fontSize: 12, color: 'var(--text-muted)', wordBreak: 'break-all' }}>{r.key}</code>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{screenOf(r.key)}</div>
+          <code style={{ fontSize: 12, color: 'var(--text-muted)', wordBreak: 'break-all' }}>{r.key}</code>
+        </div>
         <span style={{ fontSize: 13, fontWeight: 600, color: r.approved ? 'var(--text-success)' : 'var(--text-secondary)' }}>
           {r.approved ? '✓ Approved (live in the app)' : '○ Not approved'}
         </span>
@@ -81,7 +85,7 @@ export default function TranslationsPage({ rows, problem, onChanged }: { rows: T
       if (filter === 'open' && r.approved) return false
       if (filter === 'approved' && !r.approved) return false
       if (!t) return true
-      return r.key.toLowerCase().includes(t) || r.text.toLowerCase().includes(t) || (r.english ?? '').toLowerCase().includes(t)
+      return r.key.toLowerCase().includes(t) || screenOf(r.key).toLowerCase().includes(t) || r.text.toLowerCase().includes(t) || (r.english ?? '').toLowerCase().includes(t)
     })
   }, [rows, q, filter])
   const pages = Math.max(1, Math.ceil(list.length / PAGE))
@@ -111,7 +115,7 @@ export default function TranslationsPage({ rows, problem, onChanged }: { rows: T
           <div className="card" style={{ marginBottom: 12 }}>
             <div className="lbl">An approved line is what people see in the app. Editing an approved line changes it within minutes, with no app update. Placeholders such as {'{{n}}'} must stay exactly as in the English.</div>
             <div className="mover" style={{ marginTop: 10 }}>
-              <input type="text" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} placeholder="Search by key, English or Thai" aria-label="Search lines" />
+              <input type="text" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} placeholder="Search by screen, key, English or Thai" aria-label="Search lines" />
             </div>
             <div className="tagchips" style={{ marginTop: 10 }} aria-label="Filter the list">
               <button type="button" className={'tagchip' + (filter === 'all' ? ' on' : '')} onClick={() => { setFilter('all'); setPage(0) }}>All ({rows.length})</button>
