@@ -22,6 +22,7 @@ function Row({ it, list, onSaved, first }: { it: NoDishItem; list: DishOption[];
   const [cuisine, setCuisine] = useState('')
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState('')
+  const [adding, setAdding] = useState(false)
   const t = term.trim()
   const lower = t.toLowerCase()
   const matches = t.length < 1 ? [] : list.filter((d) => d.name.toLowerCase().includes(lower)).slice(0, 6)
@@ -52,7 +53,7 @@ function Row({ it, list, onSaved, first }: { it: NoDishItem; list: DishOption[];
             <input
               type="text"
               value={term}
-              onChange={(e) => { setTerm(e.target.value); setCuisine('') }}
+              onChange={(e) => { setTerm(e.target.value); setCuisine(''); setAdding(false) }}
               onKeyDown={(e) => { if (e.key === 'Enter' && exact && !busy) save(exact.name) }}
               placeholder="Type the dish the thumbnail shows: som tum, pizza..."
               aria-label="Dish name"
@@ -69,9 +70,12 @@ function Row({ it, list, onSaved, first }: { it: NoDishItem; list: DishOption[];
                 ))}
               </ul>
             ) : null}
-            {t.length >= 2 && !exact ? (
+            {t.length >= 2 && !exact && matches.length > 0 && !adding ? (
+              <button type="button" className="ybtn" onClick={() => setAdding(true)} disabled={busy}>Not on the list? Add &quot;{t}&quot; as a new dish</button>
+            ) : null}
+            {t.length >= 2 && !exact && (matches.length === 0 || adding) ? (
               <>
-                <div className="lbl">Not on the list? Add &quot;{t}&quot; as a new dish. Pick its cuisine:</div>
+                <div className="lbl">New dish &quot;{t}&quot;. Pick its cuisine, then add it:</div>
                 <div className="tagchips">
                   {DISH_CUISINES.map((c) => (
                     <button key={c} type="button" className={'tagchip' + (cuisine === c ? ' on' : '')} onClick={() => setCuisine(c)} disabled={busy}>{c}</button>
