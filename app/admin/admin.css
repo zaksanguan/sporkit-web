@@ -194,7 +194,9 @@
 @media (max-width:560px){.adm .ndrow{flex-wrap:wrap}}
 
 /* Claims to review (Users tab) */
-.adm .claimcard{display:flex;flex-direction:column}
+.adm .claimrow{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:14px}
+.adm .claimmain{flex:1 1 320px;min-width:0}
+.adm .claimside{flex:1 1 320px;min-width:0;display:flex;flex-direction:column}
 .adm .claimhd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .adm .claimname{font-size:18px;font-weight:700;overflow-wrap:anywhere}
 .adm .claimfield{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:14px;color:var(--text-secondary)}
