@@ -73,36 +73,34 @@ function ClaimCard({ it }: { it: ClaimItem }) {
       <div className="claimside">
       {it.requestId ? (
         <>
-          {it.proofUrl ? (
-            <a className="ybtn" href={it.proofUrl} target="_blank" rel="noopener noreferrer" style={{ marginTop: 10 }}>Open proof</a>
-          ) : (
-            <div className="lbl" style={{ marginTop: 10 }}>The proof file could not be opened. It may still be uploading, or was deleted.</div>
-          )}
           {!done ? (
-            <>
-              <label className="claimfield">
-                <span>Owner&apos;s SporkIt username (the account that will own the restaurant)</span>
-                <input type="text" value={user} onChange={(e) => { setUser(e.target.value); setMsg('') }} placeholder="for example chiangmairuenpae" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} disabled={busy} />
-              </label>
-              {ask ? (
-                <div className="claimask">
-                  <div>{ask === 'approve' ? `Approve ${it.restaurantName} for @${user.trim().replace(/^@/, '')}? They get the green check and can edit the listing.` : `Reject this claim for ${it.restaurantName}? The sender is not told by email.`}</div>
-                  <div className="claimbtns">
-                    <button type="button" className="ybtn" onClick={() => setAsk(null)} disabled={busy}>Cancel</button>
-                    <button type="button" className="ybtn yprim" onClick={() => run(ask === 'approve')} disabled={busy}>{busy ? 'Saving...' : ask === 'approve' ? 'Yes, approve' : 'Yes, reject'}</button>
-                  </div>
+            <label className="claimfield">
+              <span>Owner&apos;s SporkIt username (the account that will own the restaurant)</span>
+              <input type="text" value={user} onChange={(e) => { setUser(e.target.value); setMsg('') }} placeholder="for example ruenpae1" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} disabled={busy} />
+            </label>
+          ) : null}
+          {ask ? <div className="claimask">{ask === 'approve' ? `Approve ${it.restaurantName} for @${user.trim().replace(/^@/, '')}? They get the green check and can edit the listing.` : `Reject this claim for ${it.restaurantName}? The sender is not told by email.`}</div> : null}
+          <div className="claimactions">
+            {it.proofUrl ? (
+              <a className="ybtn" href={it.proofUrl} target="_blank" rel="noopener noreferrer">Open proof</a>
+            ) : (
+              <span className="lbl">The proof file could not be opened. It may still be uploading, or was deleted.</span>
+            )}
+            {!done ? (
+              ask ? (
+                <div className="claimbtns">
+                  <button type="button" className="ybtn" onClick={() => setAsk(null)} disabled={busy}>Cancel</button>
+                  <button type="button" className="ybtn yprim" onClick={() => run(ask === 'approve')} disabled={busy}>{busy ? 'Saving...' : ask === 'approve' ? 'Yes, approve' : 'Yes, reject'}</button>
                 </div>
               ) : (
-                <>
-                  <div className="claimbtns">
-                    <button type="button" className="ybtn" onClick={() => { setMsg(''); setAsk('reject') }} disabled={busy}>Reject</button>
-                    <button type="button" className="ybtn yprim" onClick={() => { setMsg(''); setAsk('approve') }} disabled={busy || !!approveBlock}>Approve</button>
-                  </div>
-                  {approveBlock ? <div className="lbl" style={{ marginTop: 6 }}>{approveBlock}</div> : null}
-                </>
-              )}
-            </>
-          ) : null}
+                <div className="claimbtns">
+                  <button type="button" className="ybtn" onClick={() => { setMsg(''); setAsk('reject') }} disabled={busy}>Reject</button>
+                  <button type="button" className="ybtn yprim" onClick={() => { setMsg(''); setAsk('approve') }} disabled={busy || !!approveBlock}>Approve</button>
+                </div>
+              )
+            ) : null}
+          </div>
+          {!ask && !done && approveBlock ? <div className="lbl" style={{ textAlign: 'right' }}>{approveBlock}</div> : null}
         </>
       ) : (
         <div className="lbl" style={{ marginTop: 10 }}>Waiting for the owner to send proof from the app or the website. Nothing to approve yet.</div>
