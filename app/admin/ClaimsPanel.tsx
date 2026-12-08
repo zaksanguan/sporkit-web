@@ -50,7 +50,8 @@ function ClaimCard({ it }: { it: ClaimItem }) {
   }
 
   return (
-    <div className="card claimcard">
+    <div className="card claimrow">
+      <div className="claimmain">
       <div className="claimhd">
         <b className="claimname">{it.restaurantName}</b>
         <span className="lbl">{age(it.ageDays)}</span>
@@ -68,6 +69,8 @@ function ClaimCard({ it }: { it: ClaimItem }) {
         <div className="row"><span>Live videos</span><b>{it.liveVideos}</b></div>
         <div className="row"><span>App account</span><b>{it.linkedUsername ? '@' + it.linkedUsername : 'Not linked'}</b></div>
       </div>
+      </div>
+      <div className="claimside">
       {it.requestId ? (
         <>
           {it.proofUrl ? (
@@ -105,18 +108,35 @@ function ClaimCard({ it }: { it: ClaimItem }) {
         <div className="lbl" style={{ marginTop: 10 }}>Waiting for the owner to send proof from the app or the website. Nothing to approve yet.</div>
       )}
       {msg ? <div className="claimmsg" role="status">{msg}</div> : null}
+      </div>
     </div>
   )
 }
 
-export default function ClaimsPanel({ items }: { items: ClaimItem[] }) {
+// Small card on the Users tab: count + button that opens the full-screen Claims page (same pattern as Leftover files).
+export function ClaimsEntry({ items, onOpen }: { items: ClaimItem[]; onOpen: () => void }) {
   if (items.length === 0) return null
+  const oldest = Math.max(...items.map((i) => i.ageDays ?? 0))
   return (
-    <>
+    <div className="card" style={{ marginTop: 14 }}>
+      <div className="hd"><span className="ttl"><b>Claims to review</b></span></div>
+      <div className="big">{items.length}</div>
+      <div className="lbl">{items.length === 1 ? 'A restaurant owner is waiting for an answer.' : 'Restaurant owners are waiting for an answer.'} Oldest: {age(oldest)}.</div>
+      <button className="detail-link" onClick={onOpen}>View details</button>
+    </div>
+  )
+}
+
+export function ClaimsPage({ items, onBack }: { items: ClaimItem[]; onBack: () => void }) {
+  return (
+    <div>
+      <button className="back" onClick={onBack}>&larr; Back to Users</button>
       <div className="sec">Claims to review</div>
-      <div className="grid">
-        {items.map((it) => <ClaimCard key={(it.requestId ?? 'r') + (it.restaurantId ?? '')} it={it} />)}
-      </div>
-    </>
+      {items.length === 0 ? (
+        <div className="card"><div className="lbl">No claims are waiting.</div></div>
+      ) : (
+        items.map((it) => <ClaimCard key={(it.requestId ?? 'r') + (it.restaurantId ?? '')} it={it} />)
+      )}
+    </div>
   )
 }

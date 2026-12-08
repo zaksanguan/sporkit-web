@@ -1,7 +1,7 @@
 'use client'
 
 import { CARD_CLASS, StatusPill } from './status'
-import ClaimsPanel from './ClaimsPanel'
+import { ClaimsEntry, ClaimsPage } from './ClaimsPanel'
 import { USER_ICONS } from './userIcons'
 import type { Level } from './status'
 import type { UserStats } from './userStats'
@@ -38,6 +38,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
   const pathname = usePathname()
   const [pending, startTransition] = useTransition()
   const [choice, setChoice] = useState<string | null>(null)
+  const [claimsOpen, setClaimsOpen] = useState(false)
   const shown = pending && choice ? choice : String(s.period)
   const waitingCount = s.health.claims + s.health.reports
   const level: Level = s.health.level
@@ -46,6 +47,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
     <C icon="health" title="Waiting for you" cap="Claims and reports to review" big={n(s.health.claims + s.health.reports)} level={level}
               rows={[['Claims waiting', n(s.health.claims)], ['Oldest claim', days(s.health.claimsOldestDays)], ['Reports waiting', n(s.health.reports)], ['Oldest report', days(s.health.reportsOldestDays)]]} />
   )
+  if (claimsOpen) return <ClaimsPage items={s.health.claimItems} onBack={() => setClaimsOpen(false)} />
   return (
     <div>
       {s.error ? (
@@ -64,7 +66,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
                 <div className="adv">
                   <b>Restaurant claims</b>
                   <div>An owner asked to claim a restaurant and is waiting for an answer.</div>
-                  <ol><li>Scroll down to Claims to review and open the proof.</li><li>Type the owner&apos;s SporkIt username and press Approve, or press Reject.</li></ol>
+                  <ol><li>Press View details on the Claims to review card and open the proof.</li><li>Type the owner&apos;s SporkIt username and press Approve, or press Reject.</li></ol>
                 </div>
               ) : null}
               {s.health.reports > 0 && waitingAny ? (
@@ -93,7 +95,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
               ) : null}
             </div>
           </div>
-          <ClaimsPanel items={s.health.claimItems} />
+          <ClaimsEntry items={s.health.claimItems} onOpen={() => setClaimsOpen(true)} />
           <div className="sec">Requires attention</div>
           {waitingAny ? (
             <div className="grid">
