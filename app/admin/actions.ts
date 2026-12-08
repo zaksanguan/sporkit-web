@@ -144,6 +144,20 @@ export async function reviewPending(videoId: string, approve: boolean): Promise<
   return { result: data }
 }
 
+// Approve / Reject a restaurant claim on the Users tab (Claims to review). Server-side function supabase/sql/admin_claims.sql
+// (service role only). Approve needs the owner's SporkIt username unless the request already knows the account.
+// Results: approved | rejected | not_found | not_pending | no_restaurant | already_claimed | need_account | user_not_found |
+// not_owner_account | user_not_active | owns_other | other_pending | error.
+export async function decideClaim(requestId: string, approve: boolean, username?: string): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof requestId !== 'string' || !UUID.test(requestId)) return { result: 'not_found' }
+  const name = typeof username === 'string' ? username.trim().slice(0, 60) : ''
+  if (name && !/^@?[A-Za-z0-9._]+$/.test(name)) return { result: 'user_not_found' }
+  const { data, error } = await supabaseAdmin().rpc('admin_decide_claim', { p_request: requestId, p_approve: !!approve, p_username: name || null })
+  if (error || typeof data !== 'string') return { result: 'error' }
+  return { result: data }
+}
+
 // The Dish field on the Pending videos page. Server-side functions supabase/sql/admin_pending_dish.sql (service role only).
 // Set results: set | added | cleared | not_found | not_pending | invalid | bad_cuisine | error. A dish that is not on the curated list
 // needs a cuisine and is added to the list (so the app's dish picker and flavor data know it).

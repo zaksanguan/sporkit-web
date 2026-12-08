@@ -13,13 +13,19 @@ const REASON_WORDS: Record<string, string> = {
   other: 'Something else / not food related', inappropriate_content: 'Inappropriate content', wrong_info: 'Wrong restaurant or location', closed: 'Permanently closed',
   dish_unavailable: 'No longer on the menu', spam: 'Spam', video_unavailable: "Video won't play", fake_spork: 'Fake or paid reviews', harassment: 'Harassment',
 }
+// One claim to decide on the Users tab. requestId is null for an app claim that has no proof yet (nothing to approve).
+export type ClaimItem = {
+  requestId: string | null; restaurantId: string | null; restaurantName: string; address: string | null; liveVideos: number
+  requesterName: string | null; requesterRole: string | null; contact: string | null; proofType: string | null; notes: string | null
+  ageDays: number | null; linkedUsername: string | null; proofUrl: string | null; restaurantClaimStatus: string | null
+}
 export type UserStats = {
   period: Period
   people: Windows & { total: number; owners: number; pushIos: number; pushAndroid: number }
   posting: Windows & { posters: number; full: number; fullUsers: number }
   sporking: Windows & { reviews: number; full: number; fullUsers: number }
   viewing: Windows
-  health: { claims: number; claimsOldestDays: number | null; reports: number; reportsOldestDays: number | null; level: 'fine' | 'watch' | 'act'; list: WaitItem[] }
+  health: { claims: number; claimsOldestDays: number | null; reports: number; reportsOldestDays: number | null; level: 'fine' | 'watch' | 'act'; list: WaitItem[]; claimItems: ClaimItem[] }
   error?: string
 }
 
@@ -33,6 +39,24 @@ export function waitingLevel(claimDays: number | null, reportDays: number | null
   const a = ageLevel(claimDays, 1, 5)
   const b = ageLevel(reportDays, 1, 3)
   return a === 'act' || b === 'act' ? 'act' : a === 'watch' || b === 'watch' ? 'watch' : 'fine'
+}
+// Claims waiting = every undecided web claim request PLUS app claims that have no request yet (a restaurant with both counts once).
+// Same rule as the checker (sporkit-app supabase/functions/admin-check/status.ts claimsWaiting). Change both together.
+export function claimsWaiting(
+  requests: { restaurant_id: string | null; created_at: string }[],
+  restaurants: { id: string; claimed_at: string | null; updated_at: string | null }[],
+): { count: number; oldest: string | null } {
+  const covered = new Set(requests.map((r) => r.restaurant_id).filter((x): x is string => !!x))
+  const times: string[] = requests.map((r) => r.created_at)
+  let count = requests.length
+  for (const r of restaurants) {
+    if (covered.has(r.id)) continue
+    count += 1
+    const t = r.claimed_at ?? r.updated_at
+    if (t) times.push(t)
+  }
+  times.sort((a, b) => Date.parse(a) - Date.parse(b))
+  return { count, oldest: times[0] ?? null }
 }
 const bangkokDayStart = (now: number) => Math.floor((now + 7 * 3600 * 1000) / DAY) * DAY - 7 * 3600 * 1000
 
@@ -84,7 +108,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
       windows('sporks', activeSporks),
       fetchAll('sporks', 'user_id, video_id, dish_name, reasons, notes', (q) => q.eq('status', 'active').gte('created_at', iso(w0))),
       windows('video_views'),
-      db.from('restaurants').select('claimed_at, updated_at', { count: 'exact' }).eq('claim_status', 'pending').order('claimed_at', { ascending: true }).limit(1),
+      db.from('restaurants').select('id, name, claimed_by, claimed_at, updated_at').eq('claim_status', 'pending').order('claimed_at', { ascending: true }).limit(500),
       db.from('reports').select('created_at', { count: 'exact' }).eq('status', 'pending').order('created_at', { ascending: true }).limit(1),
     ])
     const posters = new Set((posterRows.data ?? []).map((r: { creator_id: string | null }) => r.creator_id)).size
@@ -137,27 +161,41 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
         link: r.content_type === 'video' ? { label: 'Watch video', url: `https://sporkitapp.com/video/${r.content_id}` } : null,
       })
     }
-    const { data: cl } = await db.from('restaurants').select('id, name, claimed_by, claimed_at, updated_at').eq('claim_status', 'pending').order('claimed_at', { ascending: true }).limit(30)
-    const claimers = (cl ?? []).map((c: any) => c.claimed_by).filter(Boolean)
-    const names = new Map<string, string>()
-    if (claimers.length) {
-      const { data: uu } = await db.from('users').select('id, username').in('id', claimers)
-      for (const u of (uu ?? []) as any[]) names.set(u.id, u.username)
-    }
-    for (const c of (cl ?? []) as any[]) {
-      const { data: pr } = await db.from('claim_requests').select('proof_path').eq('restaurant_id', c.id).order('created_at', { ascending: false }).limit(1)
-      const path = pr?.[0]?.proof_path as string | undefined
-      let link: WaitItem['link'] = null
-      if (path) {
-        const { data: signed } = await db.storage.from('claim-proofs').createSignedUrl(path, 3600)
-        if (signed?.signedUrl) link = { label: 'Open proof', url: signed.signedUrl }
+    // Claims: web requests nobody decided yet (supabase/sql/admin_claims.sql; before that SQL is run only app claims are counted)
+    // plus app claims that have no request yet. Shown as cards with Approve / Reject (ClaimsPanel), not in the waiting list above.
+    const reqRes = await db.rpc('admin_claims_list')
+    const reqRows = (reqRes.error ? [] : reqRes.data ?? []) as any[]
+    const pendingRests = (claims.data ?? []) as { id: string; name: string; claimed_by: string | null; claimed_at: string | null; updated_at: string | null }[]
+    const waitingClaims = claimsWaiting(reqRows.map((r) => ({ restaurant_id: r.restaurant_id, created_at: r.created_at })), pendingRests)
+    const claimItems: ClaimItem[] = []
+    for (const r of reqRows) {
+      let proofUrl: string | null = null
+      if (r.proof_path) {
+        const { data: signed } = await db.storage.from('claim-proofs').createSignedUrl(r.proof_path, 3600)
+        proofUrl = signed?.signedUrl ?? null
       }
-      list.push({
-        kind: 'claim', id: c.id, title: c.name,
-        detail: `Claim by @${names.get(c.claimed_by) ?? 'unknown'}` + (path ? '' : ', no proof yet'),
-        ageDays: oldestDays(c.claimed_at ?? c.updated_at), link,
+      claimItems.push({
+        requestId: r.request_id, restaurantId: r.restaurant_id, restaurantName: r.restaurant_name, address: r.address ?? null, liveVideos: Number(r.live_videos ?? 0),
+        requesterName: r.requester_name ?? null, requesterRole: r.requester_role ?? null, contact: r.contact ?? null, proofType: r.proof_type ?? null, notes: r.notes ?? null,
+        ageDays: oldestDays(r.created_at), linkedUsername: r.linked_username ?? null, proofUrl, restaurantClaimStatus: r.restaurant_claim_status ?? null,
       })
     }
+    const covered = new Set(reqRows.map((r) => r.restaurant_id).filter(Boolean))
+    const lonely = pendingRests.filter((r) => !covered.has(r.id))
+    const lonelyUsers = new Map<string, string>()
+    const claimers = lonely.map((c) => c.claimed_by).filter((x): x is string => !!x)
+    if (claimers.length) {
+      const { data: uu } = await db.from('users').select('id, username').in('id', claimers)
+      for (const u of (uu ?? []) as any[]) lonelyUsers.set(u.id, u.username)
+    }
+    for (const c of lonely) {
+      claimItems.push({
+        requestId: null, restaurantId: c.id, restaurantName: c.name, address: null, liveVideos: 0, requesterName: null, requesterRole: null, contact: null,
+        proofType: null, notes: null, ageDays: oldestDays(c.claimed_at ?? c.updated_at ?? undefined), linkedUsername: c.claimed_by ? lonelyUsers.get(c.claimed_by) ?? null : null,
+        proofUrl: null, restaurantClaimStatus: 'pending',
+      })
+    }
+    claimItems.sort((x, y) => (y.ageDays ?? 0) - (x.ageDays ?? 0))
     list.sort((a, b) => (b.ageDays ?? 0) - (a.ageDays ?? 0))
     return {
       period,
@@ -166,12 +204,12 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
       sporking: { ...sporking, reviews, full: fullReviews.length, fullUsers: fullReviewUsers },
       viewing,
       health: {
-        claims: claims.count ?? 0,
-        claimsOldestDays: oldestDays(claims.data?.[0]?.claimed_at ?? claims.data?.[0]?.updated_at),
+        claims: waitingClaims.count,
+        claimsOldestDays: oldestDays(waitingClaims.oldest ?? undefined),
         reports: reports.count ?? 0,
         reportsOldestDays: oldestDays(reports.data?.[0]?.created_at),
-        list,
-        level: waitingLevel((claims.count ?? 0) > 0 ? oldestDays(claims.data?.[0]?.claimed_at ?? claims.data?.[0]?.updated_at) : null, (reports.count ?? 0) > 0 ? oldestDays(reports.data?.[0]?.created_at) : null),
+        list, claimItems,
+        level: waitingLevel(waitingClaims.count > 0 ? oldestDays(waitingClaims.oldest ?? undefined) : null, (reports.count ?? 0) > 0 ? oldestDays(reports.data?.[0]?.created_at) : null),
       },
     }
   } catch (e) {
@@ -179,7 +217,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
     return {
       period,
       people: { ...z, total: 0, owners: 0, pushIos: 0, pushAndroid: 0 }, posting: { ...z, posters: 0, full: 0, fullUsers: 0 }, sporking: { ...z, reviews: 0, full: 0, fullUsers: 0 }, viewing: z,
-      health: { claims: 0, claimsOldestDays: null, reports: 0, reportsOldestDays: null, level: 'fine', list: [] },
+      health: { claims: 0, claimsOldestDays: null, reports: 0, reportsOldestDays: null, level: 'fine', list: [], claimItems: [] },
       error: e instanceof Error ? e.message : 'unknown',
     }
   }

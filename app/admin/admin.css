@@ -192,3 +192,13 @@
 .adm .ndthumb{flex:none;display:block;width:128px;height:72px;border-radius:8px;overflow:hidden;background:var(--border)}
 .adm .ndthumb img{width:128px;height:72px;object-fit:cover;display:block}
 @media (max-width:560px){.adm .ndrow{flex-wrap:wrap}}
+
+/* Claims to review (Users tab) */
+.adm .claimcard{display:flex;flex-direction:column}
+.adm .claimhd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.adm .claimname{font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.adm .claimfield{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:14px;color:var(--text-secondary)}
+.adm .claimfield input{font:inherit;font-size:16px;color:var(--text-primary);background:transparent;border:0.5px solid var(--border);border-radius:10px;padding:10px 12px;min-width:0;width:100%;box-sizing:border-box}
+.adm .claimbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.adm .claimask{margin-top:12px;font-size:15px}
+.adm .claimmsg{margin-top:10px;font-size:15px;font-weight:600}

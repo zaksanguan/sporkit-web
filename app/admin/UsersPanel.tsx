@@ -1,6 +1,7 @@
 'use client'
 
 import { CARD_CLASS, StatusPill } from './status'
+import ClaimsPanel from './ClaimsPanel'
 import { USER_ICONS } from './userIcons'
 import type { Level } from './status'
 import type { UserStats } from './userStats'
@@ -63,7 +64,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
                 <div className="adv">
                   <b>Restaurant claims</b>
                   <div>An owner asked to claim a restaurant and is waiting for an answer.</div>
-                  <ol><li>Open the proof from the claim email, or the claim_requests table in Supabase.</li><li>Approve it (claim_status approved) or reject it in Supabase.</li></ol>
+                  <ol><li>Scroll down to Claims to review and open the proof.</li><li>Type the owner&apos;s SporkIt username and press Approve, or press Reject.</li></ol>
                 </div>
               ) : null}
               {s.health.reports > 0 && waitingAny ? (
@@ -92,6 +93,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
               ) : null}
             </div>
           </div>
+          <ClaimsPanel items={s.health.claimItems} />
           <div className="sec">Requires attention</div>
           {waitingAny ? (
             <div className="grid">
