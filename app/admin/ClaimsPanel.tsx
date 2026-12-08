@@ -75,7 +75,7 @@ function ClaimCard({ it }: { it: ClaimItem }) {
         <>
           {!done ? (
             <label className="claimfield">
-              <span>Owner&apos;s SporkIt username (the account that will own the restaurant)</span>
+              <span><b>Type the owner&apos;s SporkIt username</b> to give them this restaurant (their app account, no spaces)</span>
               <input type="text" value={user} onChange={(e) => { setUser(e.target.value); setMsg('') }} placeholder="for example ruenpae1" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={60} disabled={busy} />
             </label>
           ) : null}
