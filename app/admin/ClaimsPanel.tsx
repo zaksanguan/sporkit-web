@@ -123,7 +123,7 @@ export function ClaimsEntry({ items, onOpen }: { items: ClaimItem[]; onOpen: () 
   return (
     <div className={CARD_CLASS[level]}>
       <div className="hd">
-        <span className="ttl"><span className="lg u">{USER_ICONS.health}</span><b>Claims to review</b></span>
+        <span className="ttl"><span className="lg u">{USER_ICONS.claims}</span><b>Claims to review</b></span>
         <StatusPill level={level} />
       </div>
       <div className="lbl cap">Restaurant owners waiting</div>
