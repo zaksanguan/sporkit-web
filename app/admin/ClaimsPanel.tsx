@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { decideClaim } from './actions'
 import { CARD_CLASS, StatusPill } from './status'
+import { USER_ICONS } from './userIcons'
 import type { Level } from './status'
 import type { ClaimItem } from './userStats'
 
@@ -120,11 +121,12 @@ export function ClaimsEntry({ items, onOpen }: { items: ClaimItem[]; onOpen: () 
   // Same limits as the checker: Watch after 1 day, Act now at 5 days.
   const level: Level = count === 0 ? 'fine' : oldest >= 5 ? 'act' : oldest >= 1 ? 'watch' : 'fine'
   return (
-    <div className={CARD_CLASS[level]} style={{ marginTop: 14 }}>
+    <div className={CARD_CLASS[level]}>
       <div className="hd">
-        <span className="ttl"><b>Claims to review</b></span>
+        <span className="ttl"><span className="lg u">{USER_ICONS.health}</span><b>Claims to review</b></span>
         <StatusPill level={level} />
       </div>
+      <div className="lbl cap">Restaurant owners waiting</div>
       <div className="big">{count}</div>
       <div className="lbl">
         {count === 0
