@@ -2,13 +2,18 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { decideReport } from './actions'
+import { decideReport, hideReportedVideo } from './actions'
 import type { ReportItem } from './userStats'
 
 const KIND_WORDS: Record<string, string> = { video: 'Video', restaurant: 'Restaurant', user: 'User', spork: 'Review' }
 const MSG: Record<string, string> = {
   handled: 'Marked as handled.',
   dismissed: 'Dismissed.',
+  hidden: 'Video hidden and report closed.',
+  hidden_and_notified: 'Video hidden, the person who posted it was told, and the report is closed.',
+  already_hidden: 'This video was already hidden. Report closed.',
+  video_not_found: 'This video no longer exists. Nothing was hidden.',
+  not_a_video: 'This is not a video report.',
   not_found: 'This report no longer exists. Refresh the page.',
   not_pending: 'This report was already decided. Refresh the page.',
   error: 'Something went wrong. Nothing was changed.',
@@ -18,16 +23,16 @@ const age = (d: number | null) => (d === null ? '' : d === 0 ? 'Today' : d === 1
 function ReportCard({ it }: { it: ReportItem }) {
   const router = useRouter()
   const [busy, start] = useTransition()
-  const [ask, setAsk] = useState<'handled' | 'dismiss' | null>(null)
+  const [ask, setAsk] = useState<'handled' | 'dismiss' | 'hide' | null>(null)
   const [msg, setMsg] = useState('')
   const [done, setDone] = useState(false)
 
-  function run(outcome: 'handled' | 'dismiss') {
+  function run(outcome: 'handled' | 'dismiss' | 'hide') {
     start(async () => {
-      const r = await decideReport(it.id, outcome)
+      const r = outcome === 'hide' ? await hideReportedVideo(it.id) : await decideReport(it.id, outcome)
       setMsg(MSG[r.result] ?? MSG.error)
       setAsk(null)
-      if (r.result === 'handled' || r.result === 'dismissed' || r.result === 'not_pending' || r.result === 'not_found') {
+      if (['handled', 'dismissed', 'hidden', 'hidden_and_notified', 'already_hidden', 'not_pending', 'not_found', 'video_not_found'].includes(r.result)) {
         setDone(true)
         router.refresh()
       }
@@ -50,7 +55,7 @@ function ReportCard({ it }: { it: ReportItem }) {
         {it.hiddenNote ? <div className="lbl" style={{ marginTop: 8 }}>{it.hiddenNote}</div> : null}
       </div>
       <div className="claimside">
-        {ask ? <div className="claimask">{ask === 'handled' ? 'Mark this report as handled? It means you dealt with it (for example hid the video).' : 'Dismiss this report? It means there was nothing wrong. The person who reported it is not told.'}</div> : null}
+        {ask ? <div className="claimask">{ask === 'hide' ? 'Hide this video and close the report? The video disappears from the app. Sporks and Bites stay. If it is an in-app post, the person who posted it is told.' : ask === 'handled' ? 'Mark this report as handled? It only closes the report. It does not hide anything.' : 'Dismiss this report? It means there was nothing wrong. The person who reported it is not told.'}</div> : null}
         <div className="claimactions">
           {it.watchUrl ? (
             <a className="ybtn" href={it.watchUrl} target="_blank" rel="noopener noreferrer">Watch video</a>
@@ -61,10 +66,11 @@ function ReportCard({ it }: { it: ReportItem }) {
             ask ? (
               <div className="claimbtns">
                 <button type="button" className="ybtn" onClick={() => setAsk(null)} disabled={busy}>Cancel</button>
-                <button type="button" className="ybtn yprim" onClick={() => run(ask)} disabled={busy}>{busy ? 'Saving...' : ask === 'handled' ? 'Yes, handled' : 'Yes, dismiss'}</button>
+                <button type="button" className="ybtn yprim" onClick={() => run(ask)} disabled={busy}>{busy ? 'Saving...' : ask === 'hide' ? 'Yes, hide video' : ask === 'handled' ? 'Yes, handled' : 'Yes, dismiss'}</button>
               </div>
             ) : (
               <div className="claimbtns">
+                {it.contentType === 'video' && !it.hiddenNote ? <button type="button" className="ybtn" onClick={() => { setMsg(''); setAsk('hide') }} disabled={busy}>Hide video</button> : null}
                 <button type="button" className="ybtn" onClick={() => { setMsg(''); setAsk('dismiss') }} disabled={busy}>Dismiss</button>
                 <button type="button" className="ybtn yprim" onClick={() => { setMsg(''); setAsk('handled') }} disabled={busy}>Mark as handled</button>
               </div>

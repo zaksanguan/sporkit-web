@@ -447,3 +447,14 @@ export async function decideReport(reportId: string, outcome: 'handled' | 'dismi
   if (!data || data.length === 0) return { result: 'not_pending' }
   return { result: outcome === 'handled' ? 'handled' : 'dismissed' }
 }
+
+// Hide the video behind a pending VIDEO report and close the report, in one step (Reports page, "Hide video").
+// Server-side function supabase/sql/admin_hide_reported_video.sql (service role only). Sporks and Bites stay.
+// Results: hidden | hidden_and_notified | already_hidden | not_found | not_pending | not_a_video | video_not_found | error.
+export async function hideReportedVideo(reportId: string): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof reportId !== 'string' || !UUID.test(reportId)) return { result: 'not_found' }
+  const { data, error } = await supabaseAdmin().rpc('admin_hide_reported_video', { p_report_id: reportId })
+  if (error || typeof data !== 'string') return { result: 'error' }
+  return { result: data }
+}
