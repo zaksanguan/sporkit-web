@@ -95,7 +95,6 @@ export default function UsersPanel({ s }: { s: UserStats }) {
               ) : null}
             </div>
           </div>
-          <ClaimsEntry items={s.health.claimItems} onOpen={() => setClaimsOpen(true)} />
           <div className="sec">Requires attention</div>
           {waitingAny ? (
             <div className="grid">
@@ -132,6 +131,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
             <C icon="viewing" title="Viewing" cap="Views today" big={n(s.viewing.today)}
               rows={[...cmp(s.viewing)]}
               note="Counts uploaded videos only, watched 3 seconds by signed-in people." />
+            <ClaimsEntry items={s.health.claimItems} onOpen={() => setClaimsOpen(true)} />
             {waitingAny ? null : waitingCard}
           </div>
           <div className="lbl" style={{ marginTop: 14 }}>Coming after launch: page stats, the sign-up funnel and failing screens.</div>
