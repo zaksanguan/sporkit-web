@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { decideClaim } from './actions'
+import { CARD_CLASS, StatusPill } from './status'
+import type { Level } from './status'
 import type { ClaimItem } from './userStats'
 
 const PROOF_WORDS: Record<string, string> = { utility_bill: 'Utility bill', business_registration: 'Business registration', license: 'License', other: 'Other proof' }
@@ -113,14 +115,23 @@ function ClaimCard({ it }: { it: ClaimItem }) {
 
 // Small card on the Users tab: count + button that opens the full-screen Claims page (same pattern as Leftover files).
 export function ClaimsEntry({ items, onOpen }: { items: ClaimItem[]; onOpen: () => void }) {
-  if (items.length === 0) return null
-  const oldest = Math.max(...items.map((i) => i.ageDays ?? 0))
+  const count = items.length
+  const oldest = count ? Math.max(...items.map((i) => i.ageDays ?? 0)) : 0
+  // Same limits as the checker: Watch after 1 day, Act now at 5 days.
+  const level: Level = count === 0 ? 'fine' : oldest >= 5 ? 'act' : oldest >= 1 ? 'watch' : 'fine'
   return (
-    <div className="card" style={{ marginTop: 14 }}>
-      <div className="hd"><span className="ttl"><b>Claims to review</b></span></div>
-      <div className="big">{items.length}</div>
-      <div className="lbl">{items.length === 1 ? 'A restaurant owner is waiting for an answer.' : 'Restaurant owners are waiting for an answer.'} Oldest: {age(oldest)}.</div>
-      <button className="detail-link" onClick={onOpen}>View details</button>
+    <div className={CARD_CLASS[level]} style={{ marginTop: 14 }}>
+      <div className="hd">
+        <span className="ttl"><b>Claims to review</b></span>
+        <StatusPill level={level} />
+      </div>
+      <div className="big">{count}</div>
+      <div className="lbl">
+        {count === 0
+          ? 'No claims are waiting.'
+          : `${count === 1 ? 'A restaurant owner is waiting for an answer.' : 'Restaurant owners are waiting for an answer.'} Oldest: ${age(oldest)}.`}
+      </div>
+      {count > 0 ? <button className="detail-link" onClick={onOpen}>View details</button> : null}
     </div>
   )
 }
