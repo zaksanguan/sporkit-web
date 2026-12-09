@@ -43,9 +43,14 @@ export default function UsersPanel({ s }: { s: UserStats }) {
   const waitingCount = s.health.claims + s.health.reports
   const level: Level = s.health.level
   const waitingAny = level !== 'fine'
-  const waitingCard = (
-    <C icon="health" title="Waiting for you" cap="Claims and reports to review" big={n(s.health.claims + s.health.reports)} level={level}
-              rows={[['Claims waiting', n(s.health.claims)], ['Oldest claim', days(s.health.claimsOldestDays)], ['Reports waiting', n(s.health.reports)], ['Oldest report', days(s.health.reportsOldestDays)]]} />
+  // Same limits as the checker: claims Watch 1 day / Act now 5; reports Watch 1 day / Act now 3.
+  const lvl = (d: number | null, watchAt: number, actAt: number): Level => (d === null ? 'fine' : d >= actAt ? 'act' : d >= watchAt ? 'watch' : 'fine')
+  const claimsLevel = s.health.claims > 0 ? lvl(s.health.claimsOldestDays, 1, 5) : 'fine'
+  const reportsLevel = s.health.reports > 0 ? lvl(s.health.reportsOldestDays, 1, 3) : 'fine'
+  const claimsCard = <ClaimsEntry items={s.health.claimItems} onOpen={() => setClaimsOpen(true)} />
+  const reportsCard = (
+    <C icon="health" title="Reports to review" cap="People reported a video, review, restaurant or user" big={n(s.health.reports)} level={reportsLevel}
+       rows={[['Oldest report', days(s.health.reportsOldestDays)]]} />
   )
   if (claimsOpen) return <ClaimsPage items={s.health.claimItems} onBack={() => setClaimsOpen(false)} />
   return (
@@ -96,9 +101,10 @@ export default function UsersPanel({ s }: { s: UserStats }) {
             </div>
           </div>
           <div className="sec">Requires attention</div>
-          {waitingAny ? (
+          {claimsLevel !== 'fine' || reportsLevel !== 'fine' ? (
             <div className="grid">
-            {waitingAny ? waitingCard : null}
+              {claimsLevel !== 'fine' ? claimsCard : null}
+              {reportsLevel !== 'fine' ? reportsCard : null}
             </div>
           ) : (
             <div className="card summary">
@@ -131,8 +137,8 @@ export default function UsersPanel({ s }: { s: UserStats }) {
             <C icon="viewing" title="Viewing" cap="Views today" big={n(s.viewing.today)}
               rows={[...cmp(s.viewing)]}
               note="Counts uploaded videos only, watched 3 seconds by signed-in people." />
-            <ClaimsEntry items={s.health.claimItems} onOpen={() => setClaimsOpen(true)} />
-            {waitingAny ? null : waitingCard}
+            {claimsLevel === 'fine' ? claimsCard : null}
+            {reportsLevel === 'fine' ? reportsCard : null}
           </div>
           <div className="lbl" style={{ marginTop: 14 }}>Coming after launch: page stats, the sign-up funnel and failing screens.</div>
         </>
