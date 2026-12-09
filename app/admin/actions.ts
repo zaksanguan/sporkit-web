@@ -429,3 +429,21 @@ export async function loadTranslations(): Promise<{ rows: { key: string; text: s
   }
   return { rows, problem: '' }
 }
+
+// Decide a user report on the Reports page. Writes straight to `reports` with the service role (no SQL file needed).
+// handled -> 'actioned', dismiss -> 'dismissed'. Only a PENDING report can be decided. Results: handled | dismissed | not_found | not_pending | error.
+export async function decideReport(reportId: string, outcome: 'handled' | 'dismiss'): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof reportId !== 'string' || !UUID.test(reportId)) return { result: 'not_found' }
+  const status = outcome === 'handled' ? 'actioned' : outcome === 'dismiss' ? 'dismissed' : null
+  if (!status) return { result: 'error' }
+  const db = supabaseAdmin()
+  const { data: row, error: readErr } = await db.from('reports').select('id, status').eq('id', reportId).maybeSingle()
+  if (readErr) return { result: 'error' }
+  if (!row) return { result: 'not_found' }
+  if (row.status !== 'pending') return { result: 'not_pending' }
+  const { data, error } = await db.from('reports').update({ status, updated_at: new Date().toISOString() }).eq('id', reportId).eq('status', 'pending').select('id')
+  if (error) return { result: 'error' }
+  if (!data || data.length === 0) return { result: 'not_pending' }
+  return { result: outcome === 'handled' ? 'handled' : 'dismissed' }
+}
