@@ -49,7 +49,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
   const reportsLevel = s.health.reports > 0 ? lvl(s.health.reportsOldestDays, 1, 3) : 'fine'
   const claimsCard = <ClaimsEntry items={s.health.claimItems} onOpen={() => setClaimsOpen(true)} />
   const reportsCard = (
-    <C icon="reports" title="Reports to review" cap="People reported a video, review, restaurant or user" big={n(s.health.reports)} level={reportsLevel}
+    <C icon="reports" title="Reports" cap="People reported a video, review, restaurant or user" big={n(s.health.reports)} level={reportsLevel}
        rows={[['Oldest report', days(s.health.reportsOldestDays)]]} />
   )
   if (claimsOpen) return <ClaimsPage items={s.health.claimItems} onBack={() => setClaimsOpen(false)} />
@@ -71,7 +71,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
                 <div className="adv">
                   <b>Restaurant claims</b>
                   <div>An owner asked to claim a restaurant and is waiting for an answer.</div>
-                  <ol><li>Press View details on the Claims to review card and open the proof.</li><li>Type the owner&apos;s SporkIt username and press Approve, or press Reject.</li></ol>
+                  <ol><li>Press View details on the Claims card and open the proof.</li><li>Type the owner&apos;s SporkIt username and press Approve, or press Reject.</li></ol>
                 </div>
               ) : null}
               {s.health.reports > 0 && waitingAny ? (
