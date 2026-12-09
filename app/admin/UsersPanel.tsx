@@ -49,7 +49,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
   const reportsLevel = s.health.reports > 0 ? lvl(s.health.reportsOldestDays, 1, 3) : 'fine'
   const claimsCard = <ClaimsEntry items={s.health.claimItems} onOpen={() => setClaimsOpen(true)} />
   const reportsCard = (
-    <C icon="health" title="Reports to review" cap="People reported a video, review, restaurant or user" big={n(s.health.reports)} level={reportsLevel}
+    <C icon="reports" title="Reports to review" cap="People reported a video, review, restaurant or user" big={n(s.health.reports)} level={reportsLevel}
        rows={[['Oldest report', days(s.health.reportsOldestDays)]]} />
   )
   if (claimsOpen) return <ClaimsPage items={s.health.claimItems} onBack={() => setClaimsOpen(false)} />
