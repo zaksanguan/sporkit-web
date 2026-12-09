@@ -2,6 +2,7 @@
 
 import { CARD_CLASS, StatusPill } from './status'
 import { ClaimsEntry, ClaimsPage } from './ClaimsPanel'
+import { ReportsPage } from './ReportsPanel'
 import { USER_ICONS } from './userIcons'
 import type { Level } from './status'
 import type { UserStats } from './userStats'
@@ -14,7 +15,7 @@ const cmp = (w: { period: number; prev: number | null }): Row[] => (w.prev === n
 const plural = (x: number, one: string, many: string) => (x === 1 ? one : many)
 const days = (d: number | null) => (d === null ? '-' : d === 0 ? 'Today' : d + (d === 1 ? ' day' : ' days'))
 
-function C({ icon, title, cap, big, rows, note, level = 'fine' }: { icon: string; title: string; cap: string; big: string; rows: Row[]; note?: string; level?: Level }) {
+function C({ icon, title, cap, big, rows, note, level = 'fine', onOpen }: { icon: string; title: string; cap: string; big: string; rows: Row[]; note?: string; level?: Level; onOpen?: () => void }) {
   return (
     <div className={CARD_CLASS[level]}>
       <div className="hd">
@@ -29,6 +30,7 @@ function C({ icon, title, cap, big, rows, note, level = 'fine' }: { icon: string
         ))}
       </div>
       {note ? <div className="lbl" style={{ marginTop: 8 }}>{note}</div> : null}
+      {onOpen ? <button className="detail-link" onClick={onOpen}>View details</button> : null}
     </div>
   )
 }
@@ -39,6 +41,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
   const [pending, startTransition] = useTransition()
   const [choice, setChoice] = useState<string | null>(null)
   const [claimsOpen, setClaimsOpen] = useState(false)
+  const [reportsOpen, setReportsOpen] = useState(false)
   const shown = pending && choice ? choice : String(s.period)
   const waitingCount = s.health.claims + s.health.reports
   const level: Level = s.health.level
@@ -50,8 +53,9 @@ export default function UsersPanel({ s }: { s: UserStats }) {
   const claimsCard = <ClaimsEntry items={s.health.claimItems} onOpen={() => setClaimsOpen(true)} />
   const reportsCard = (
     <C icon="reports" title="Reports" cap="People reported a video, review, restaurant or user" big={n(s.health.reports)} level={reportsLevel}
-       rows={[['Oldest report', days(s.health.reportsOldestDays)]]} />
+       rows={[['Oldest report', days(s.health.reportsOldestDays)]]} onOpen={s.health.reports > 0 ? () => setReportsOpen(true) : undefined} />
   )
+  if (reportsOpen) return <ReportsPage items={s.health.reportItems} onBack={() => setReportsOpen(false)} />
   if (claimsOpen) return <ClaimsPage items={s.health.claimItems} onBack={() => setClaimsOpen(false)} />
   return (
     <div>
@@ -78,7 +82,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
                 <div className="adv">
                   <b>User reports</b>
                   <div>People reported a video, review, restaurant or user.</div>
-                  <ol><li>Open the reports table in Supabase and read the ones with status pending.</li><li>Hide the video if needed, then set the report to reviewed, actioned or dismissed.</li></ol>
+                  <ol><li>Press View details on the Reports card and read each report.</li><li>Press Mark as handled once you dealt with it, or Dismiss if nothing was wrong.</li></ol>
                 </div>
               ) : null}
               {s.health.list.length > 0 ? (

@@ -19,13 +19,18 @@ export type ClaimItem = {
   requesterName: string | null; requesterRole: string | null; contact: string | null; proofType: string | null; notes: string | null
   ageDays: number | null; linkedUsername: string | null; proofUrl: string | null; restaurantClaimStatus: string | null
 }
+// One report to decide on the Users tab (the Reports page). watchUrl only for videos (the website has no page for the other kinds).
+export type ReportItem = {
+  id: string; contentType: string; title: string; reason: string; notes: string | null; reporter: string | null
+  ageDays: number | null; watchUrl: string | null; hiddenNote: string | null
+}
 export type UserStats = {
   period: Period
   people: Windows & { total: number; owners: number; pushIos: number; pushAndroid: number }
   posting: Windows & { posters: number; full: number; fullUsers: number }
   sporking: Windows & { reviews: number; full: number; fullUsers: number }
   viewing: Windows
-  health: { claims: number; claimsOldestDays: number | null; reports: number; reportsOldestDays: number | null; level: 'fine' | 'watch' | 'act'; list: WaitItem[]; claimItems: ClaimItem[] }
+  health: { claims: number; claimsOldestDays: number | null; reports: number; reportsOldestDays: number | null; level: 'fine' | 'watch' | 'act'; list: WaitItem[]; claimItems: ClaimItem[]; reportItems: ReportItem[] }
   error?: string
 }
 
@@ -145,15 +150,51 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
     const reviews = (sporkRows.data ?? []).filter((r: { reasons: string[] | null; notes: string | null }) => (r.reasons?.length ?? 0) > 0 || (r.notes ?? '').trim().length > 0).length
     // The waiting list: every pending report and claim, oldest first, with a link to look at it.
     const list: WaitItem[] = []
-    const { data: rep } = await db.from('reports').select('id, content_type, content_id, reason, notes, created_at').eq('status', 'pending').order('created_at', { ascending: true }).limit(30)
-    const vids = (rep ?? []).filter((r: any) => r.content_type === 'video').map((r: any) => r.content_id)
-    const vinfo = new Map<string, string>()
-    if (vids.length) {
-      const { data: vv } = await db.from('videos').select('id, dish_name, restaurant:restaurants(name)').in('id', vids)
-      for (const v of (vv ?? []) as any[]) vinfo.set(v.id, [v.dish_name, v.restaurant?.name].filter(Boolean).join(' at ') || 'Video')
+    const { data: rep } = await db.from('reports').select('id, reporter_id, content_type, content_id, reason, notes, created_at').eq('status', 'pending').order('created_at', { ascending: true }).limit(50)
+    const repRows = (rep ?? []) as any[]
+    const idsOf = (t: string) => repRows.filter((r) => r.content_type === t).map((r) => r.content_id)
+    const vinfo = new Map<string, { name: string; status: string | null }>()
+    if (idsOf('video').length) {
+      const { data: vv } = await db.from('videos').select('id, status, dish_name, restaurant:restaurants(name)').in('id', idsOf('video'))
+      for (const v of (vv ?? []) as any[]) vinfo.set(v.id, { name: [v.dish_name, v.restaurant?.name].filter(Boolean).join(' at ') || 'Video', status: v.status ?? null })
     }
-    for (const r of (rep ?? []) as any[]) {
-      const what = r.content_type === 'video' ? vinfo.get(r.content_id) ?? 'Video (no longer found)' : `Report about a ${r.content_type}`
+    const rinfo = new Map<string, string>()
+    if (idsOf('restaurant').length) {
+      const { data: rr } = await db.from('restaurants').select('id, name').in('id', idsOf('restaurant'))
+      for (const r of (rr ?? []) as any[]) rinfo.set(r.id, r.name)
+    }
+    const sinfo = new Map<string, string>()
+    if (idsOf('spork').length) {
+      const { data: ss } = await db.from('sporks').select('id, restaurant:restaurants(name)').in('id', idsOf('spork'))
+      for (const r of (ss ?? []) as any[]) sinfo.set(r.id, r.restaurant?.name ?? '')
+    }
+    const userIds = [...new Set([...idsOf('user'), ...repRows.map((r) => r.reporter_id).filter(Boolean)])] as string[]
+    const uinfo = new Map<string, string>()
+    if (userIds.length) {
+      const { data: uu } = await db.from('users').select('id, username').in('id', userIds)
+      for (const u of (uu ?? []) as any[]) uinfo.set(u.id, u.username)
+    }
+    const reportItems: ReportItem[] = []
+    for (const r of repRows) {
+      const t = r.content_type as string
+      let title = `Report about a ${t}`
+      let hiddenNote: string | null = null
+      if (t === 'video') {
+        const v = vinfo.get(r.content_id)
+        title = v ? v.name : 'Video (no longer found)'
+        if (!v) hiddenNote = 'This video no longer exists.'
+        else if (v.status && v.status !== 'active') hiddenNote = v.status === 'removed' ? 'This video is already hidden.' : `This video is not live (status: ${v.status}).`
+      } else if (t === 'restaurant') title = rinfo.get(r.content_id) ?? 'Restaurant (no longer found)'
+      else if (t === 'user') title = uinfo.get(r.content_id) ? '@' + uinfo.get(r.content_id) : 'User (no longer found)'
+      else if (t === 'spork') title = sinfo.has(r.content_id) ? `Review of ${sinfo.get(r.content_id) || 'a place'}` : 'Review (no longer found)'
+      reportItems.push({
+        id: r.id, contentType: t, title, reason: REASON_WORDS[r.reason] ?? r.reason, notes: r.notes ?? null,
+        reporter: r.reporter_id && uinfo.get(r.reporter_id) ? '@' + uinfo.get(r.reporter_id) : null,
+        ageDays: oldestDays(r.created_at), watchUrl: t === 'video' ? `https://sporkitapp.com/video/${r.content_id}` : null, hiddenNote,
+      })
+    }
+    for (const r of repRows) {
+      const what = r.content_type === 'video' ? vinfo.get(r.content_id)?.name ?? 'Video (no longer found)' : `Report about a ${r.content_type}`
       list.push({
         kind: 'report', id: r.id, title: what,
         detail: (REASON_WORDS[r.reason] ?? r.reason) + (r.notes ? ` - "${String(r.notes).slice(0, 120)}"` : ''),
@@ -208,7 +249,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
         claimsOldestDays: oldestDays(waitingClaims.oldest ?? undefined),
         reports: reports.count ?? 0,
         reportsOldestDays: oldestDays(reports.data?.[0]?.created_at),
-        list, claimItems,
+        list, claimItems, reportItems,
         level: waitingLevel(waitingClaims.count > 0 ? oldestDays(waitingClaims.oldest ?? undefined) : null, (reports.count ?? 0) > 0 ? oldestDays(reports.data?.[0]?.created_at) : null),
       },
     }
@@ -217,7 +258,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
     return {
       period,
       people: { ...z, total: 0, owners: 0, pushIos: 0, pushAndroid: 0 }, posting: { ...z, posters: 0, full: 0, fullUsers: 0 }, sporking: { ...z, reviews: 0, full: 0, fullUsers: 0 }, viewing: z,
-      health: { claims: 0, claimsOldestDays: null, reports: 0, reportsOldestDays: null, level: 'fine', list: [], claimItems: [] },
+      health: { claims: 0, claimsOldestDays: null, reports: 0, reportsOldestDays: null, level: 'fine', list: [], claimItems: [], reportItems: [] },
       error: e instanceof Error ? e.message : 'unknown',
     }
   }
