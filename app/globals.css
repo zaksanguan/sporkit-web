@@ -94,7 +94,9 @@ ul { list-style: none; }
 .tagline { font-size: 20px; font-weight: 800; letter-spacing: -0.06px; }
 .coming-soon { font-size: 16px; font-weight: 800; color: var(--orange); }
 .coming-soon-dark { color: var(--inverted); font-size: 20px; }
-.badges { width: 327px; max-width: 100%; height: auto; }
+.badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; }
+.badge-link { display: block; line-height: 0; }
+.badge-link img { height: 48px; width: auto; }
 
 /* ---------- how sporking works ---------- */
 .steps { width: 100%; max-width: var(--max); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; align-items: stretch; }
