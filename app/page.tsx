@@ -35,18 +35,30 @@ function Pills() {
   );
 }
 
+const APP_STORE_URL = "https://apps.apple.com/app/id6813442650";
+const GOOGLE_PLAY_URL =
+  "https://play.google.com/store/apps/details?id=com.sporkitapp.sporkit";
+
 function StoreBadges() {
   return (
-    <>
-      <p className="coming-soon">Coming soon</p>
-      <Image
-        className="badges"
-        src="/landing/store-badges.svg"
-        alt="Coming soon to the App Store and Google Play"
-        width={327}
-        height={48}
-      />
-    </>
+    <div className="badges">
+      <a href={APP_STORE_URL} className="badge-link">
+        <Image
+          src="/landing/badge-app-store.svg"
+          alt="Download on the App Store"
+          width={148}
+          height={48}
+        />
+      </a>
+      <a href={GOOGLE_PLAY_URL} className="badge-link">
+        <Image
+          src="/landing/badge-google-play.svg"
+          alt="Get it on Google Play"
+          width={164}
+          height={48}
+        />
+      </a>
+    </div>
   );
 }
 
@@ -369,14 +381,7 @@ export default async function Home() {
           <p>Your food diary starts here.</p>
         </div>
         <div className="stack-3">
-          <p className="coming-soon coming-soon-dark">Coming soon</p>
-          <Image
-            className="badges"
-            src="/landing/store-badges.svg"
-            alt="Coming soon to the App Store and Google Play"
-            width={327}
-            height={48}
-          />
+          <StoreBadges />
         </div>
       </section>
 
