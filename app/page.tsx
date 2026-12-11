@@ -42,7 +42,7 @@ const GOOGLE_PLAY_URL =
 function StoreBadges() {
   return (
     <div className="badges">
-      <a href={APP_STORE_URL} className="badge-link">
+      <a href={APP_STORE_URL} className="badge-link" target="_blank" rel="noopener noreferrer">
         <Image
           src="/landing/badge-app-store.svg"
           alt="Download on the App Store"
@@ -50,7 +50,7 @@ function StoreBadges() {
           height={48}
         />
       </a>
-      <a href={GOOGLE_PLAY_URL} className="badge-link">
+      <a href={GOOGLE_PLAY_URL} className="badge-link" target="_blank" rel="noopener noreferrer">
         <Image
           src="/landing/badge-google-play.svg"
           alt="Get it on Google Play"
