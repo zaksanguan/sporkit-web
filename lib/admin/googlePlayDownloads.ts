@@ -12,6 +12,16 @@ const PACKAGE = 'com.sporkitapp.sporkit'
 const SCOPE = 'https://www.googleapis.com/auth/devstorage.read_only'
 const PREFERRED_DIMENSIONS = ['overview', 'country', 'os_version', 'device', 'language', 'carrier', 'app_version']
 
+// Google's own short reason from an error answer (e.g. "forbidden", "accessNotConfigured"), never any secret.
+async function reason(res: Response): Promise<string> {
+  try {
+    const j = (await res.json()) as { error?: { errors?: { reason?: string }[]; status?: string; message?: string } }
+    const r = j.error?.errors?.[0]?.reason ?? j.error?.status ?? ''
+    const m = (j.error?.message ?? '').replace(/[^\w .,:'-]/g, '').slice(0, 90)
+    return [r, m].filter(Boolean).join(': ')
+  } catch { return '' }
+}
+
 export function googleConfigured(): boolean {
   return !!process.env.GOOGLE_PLAY_SA_B64
 }
@@ -29,7 +39,7 @@ async function accessToken(): Promise<string> {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, cache: 'no-store',
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${body}.${b64url(sig)}` }),
   })
-  if (!res.ok) throw new Error(`google token ${res.status}`)
+  if (!res.ok) throw new Error(`google token ${res.status} ${await reason(res)}`.trim())
   const j = (await res.json()) as { access_token?: string }
   if (!j.access_token) throw new Error('google token missing')
   return j.access_token
@@ -93,14 +103,14 @@ export async function syncGoogleDownloads(): Promise<{ ok: boolean; days: number
   const token = await accessToken()
   const auth = { Authorization: `Bearer ${token}` }
   const list = await fetch(`https://storage.googleapis.com/storage/v1/b/${BUCKET}/o?prefix=${encodeURIComponent(`stats/installs/installs_${PACKAGE}_`)}&maxResults=500`, { headers: auth, cache: 'no-store' })
-  if (!list.ok) throw new Error(`google list ${list.status}`)
+  if (!list.ok) throw new Error(`google list ${list.status} ${await reason(list)}`.trim())
   const names = (((await list.json()) as { items?: { name: string }[] }).items ?? []).map((i) => i.name)
   const files = pickMonthlyFiles(names)
   if (files.length === 0) return { ok: true, days: 0, note: 'no_files_yet' }
   const perDay = new Map<string, number>()
   for (const name of files) {
     const res = await fetch(`https://storage.googleapis.com/storage/v1/b/${BUCKET}/o/${encodeURIComponent(name)}?alt=media`, { headers: auth, cache: 'no-store' })
-    if (!res.ok) throw new Error(`google file ${res.status}`)
+    if (!res.ok) throw new Error(`google file ${res.status} ${await reason(res)}`.trim())
     for (const [d, n] of parseInstalls(decodeReport(Buffer.from(await res.arrayBuffer())))) perDay.set(d, n)
   }
   if (perDay.size === 0) return { ok: true, days: 0, note: 'no_data_yet' }
