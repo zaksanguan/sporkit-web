@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../../lib/supabaseAdmin'
+import { loadStoreDownloads, type StoreDownloads } from '../../lib/admin/appleDownloads'
 
 // Numbers for the Users tab, read live from our own tables (service role, server only). Bangkok days.
 // Period choices for the Users tab: 7, 30 or 90 days, or all time (no previous period then).
@@ -31,6 +32,7 @@ export type UserStats = {
   sporking: Windows & { reviews: number; full: number; fullUsers: number }
   viewing: Windows
   // null = the install numbers could not be read (SQL not run yet): the card then says so instead of showing zeros.
+  downloads: StoreDownloads
   installs: (Windows & { total: number; ios: number; android: number }) | null
   health: { claims: number; claimsOldestDays: number | null; reports: number; reportsOldestDays: number | null; level: 'fine' | 'watch' | 'act'; list: WaitItem[]; claimItems: ClaimItem[]; reportItems: ReportItem[] }
   error?: string
@@ -124,6 +126,9 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
       const { data: inst, error: instErr } = await db.rpc('admin_install_stats', { p_today: iso(t0), p_from: iso(w0), p_prev_from: p0 === null ? null : iso(p0) })
       if (!instErr && inst) installs = { today: inst.today ?? 0, period: inst.period ?? 0, prev: inst.prev ?? null, total: inst.total ?? 0, ios: inst.ios ?? 0, android: inst.android ?? 0 }
     } catch { installs = null }
+    // Store downloads (Apple now, Google later). Days are Bangkok dates.
+    const bkk = (ms: number) => new Date(ms + 7 * 3600 * 1000).toISOString().slice(0, 10)
+    const downloads = await loadStoreDownloads(period === 'all' ? '1970-01-01' : bkk(w0), bkk(now))
     const posters = new Set((posterRows.data ?? []).map((r: { creator_id: string | null }) => r.creator_id)).size
     // Flavor ratings for the videos in the window, read in small chunks (long id lists break the request address).
     type Flav = { user_id: string; video_id: string; source: string; sweet_salty: number | null; mild_spicy: number | null; bland_savory: number | null; mellow_sour: number | null; light_rich: number | null }
@@ -253,6 +258,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
       sporking: { ...sporking, reviews, full: fullReviews.length, fullUsers: fullReviewUsers },
       viewing,
       installs,
+      downloads,
       health: {
         claims: waitingClaims.count,
         claimsOldestDays: oldestDays(waitingClaims.oldest ?? undefined),
@@ -266,7 +272,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
     const z = { today: 0, period: 0, prev: 0 }
     return {
       period,
-      people: { ...z, total: 0, owners: 0, pushIos: 0, pushAndroid: 0 }, posting: { ...z, posters: 0, full: 0, fullUsers: 0 }, sporking: { ...z, reviews: 0, full: 0, fullUsers: 0 }, viewing: z, installs: null,
+      people: { ...z, total: 0, owners: 0, pushIos: 0, pushAndroid: 0 }, posting: { ...z, posters: 0, full: 0, fullUsers: 0 }, sporking: { ...z, reviews: 0, full: 0, fullUsers: 0 }, viewing: z, installs: null, downloads: { total: null, period: null, today: null, ios: null, android: null, through: null, state: 'error' },
       health: { claims: 0, claimsOldestDays: null, reports: 0, reportsOldestDays: null, level: 'fine', list: [], claimItems: [], reportItems: [] },
       error: e instanceof Error ? e.message : 'unknown',
     }

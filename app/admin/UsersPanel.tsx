@@ -132,13 +132,20 @@ export default function UsersPanel({ s }: { s: UserStats }) {
             </label>
           </div>
           <div className="grid" style={{ opacity: pending ? 0.5 : 1, transition: 'opacity .15s' }}>
-            <C icon="installs" title="Downloads" cap="Store downloads, total" big="-"
+            <C icon="installs" title="Downloads" cap="Store downloads, total" big={s.downloads.total === null ? '-' : n(s.downloads.total)}
               rows={[
-                ['This period', '-'], ['iPhone', '-'], ['Android', '-'],
+                ['This period', s.downloads.period === null ? '-' : n(s.downloads.period)],
+                ['iPhone', s.downloads.ios === null ? '-' : n(s.downloads.ios)],
+                ['Android', s.downloads.android === null ? '-' : n(s.downloads.android)],
                 ['Installed and opened the app', s.installs ? n(s.installs.total) : '-'],
                 ['Signed up', n(s.people.total)],
               ]}
-              note={s.installs ? 'Downloads are not connected to the stores yet. Opened counts phones from Dec 12.' : 'Downloads are not connected to the stores yet. Opened needs admin_install_stats.sql run in Supabase.'} />
+              note={
+                s.downloads.state === 'ok' ? `App Store numbers through ${s.downloads.through}. Android is not connected yet. Apple reports one to two days late.`
+                : s.downloads.state === 'waiting' ? 'Waiting for Apple to produce its first report. Android is not connected yet.'
+                : s.downloads.state === 'error' ? 'Could not read the store numbers right now.'
+                : 'Store numbers are not connected yet.'
+              } />
             <C icon="people" title="Users" cap="New sign-ups today" big={n(s.people.today)}
               rows={[...cmp(s.people), ['Total users', n(s.people.total)], ['Owners', n(s.people.owners)], ['iPhones with notifications on', n(s.people.pushIos)], ['Android with notifications on', n(s.people.pushAndroid)]]} />
             <C icon="posting" title="Posting" cap="Posts today" big={n(s.posting.today)}
