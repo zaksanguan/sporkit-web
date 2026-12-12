@@ -134,11 +134,11 @@ export default function UsersPanel({ s }: { s: UserStats }) {
           <div className="grid" style={{ opacity: pending ? 0.5 : 1, transition: 'opacity .15s' }}>
             <C icon="installs" title="Downloads" cap="Store downloads, total" big="-"
               rows={[
-                ['Downloads this period', '-'], ['iPhone downloads', '-'], ['Android downloads', '-'],
-                ['Opened the app, all', s.installs ? n(s.installs.total) : '-'], ['Opened the app, this period', s.installs ? n(s.installs.period) : '-'],
-                ['Signed up, all', n(s.people.total)], ['Signed up, this period', n(s.people.period)],
+                ['This period', '-'], ['iPhone', '-'], ['Android', '-'],
+                ['Installed and opened the app', s.installs ? n(s.installs.total) : '-'],
+                ['Signed up', n(s.people.total)],
               ]}
-              note={s.installs ? 'Downloads are not connected to the stores yet. Opened the app counts phones from Dec 12.' : 'Downloads are not connected to the stores yet. Opened the app needs admin_install_stats.sql run in Supabase.'} />
+              note={s.installs ? 'Downloads are not connected to the stores yet. Opened counts phones from Dec 12.' : 'Downloads are not connected to the stores yet. Opened needs admin_install_stats.sql run in Supabase.'} />
             <C icon="people" title="Users" cap="New sign-ups today" big={n(s.people.today)}
               rows={[...cmp(s.people), ['Total users', n(s.people.total)], ['Owners', n(s.people.owners)], ['iPhones with notifications on', n(s.people.pushIos)], ['Android with notifications on', n(s.people.pushAndroid)]]} />
             <C icon="posting" title="Posting" cap="Posts today" big={n(s.posting.today)}
