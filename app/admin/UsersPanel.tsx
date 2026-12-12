@@ -29,21 +29,22 @@ function C({ icon, title, cap, big, rows, note, level = 'fine', onOpen }: { icon
           <div className="row" key={l}><span>{l}</span><b>{v}</b></div>
         ))}
       </div>
-      {note ? <div className="lbl" style={{ marginTop: 8 }}>{note}</div> : null}
+      {note ? <div className="lbl" style={{ marginTop: 8, whiteSpace: 'pre-line' }}>{note}</div> : null}
       {onOpen ? <button className="detail-link" onClick={onOpen}>View details</button> : null}
     </div>
   )
 }
 
-// One plain sentence per store under the Downloads card.
+// One short line per store under the Downloads card (the detailed reason stays in the data, not on screen, except for unexpected errors).
 function storeNote(d: UserStats['downloads']): string {
-  const apple = d.iosState === 'ok' ? `App Store numbers through ${d.through}.`
-    : d.iosState === 'waiting' ? (d.iosDetail === 'no_report_yet' ? 'Apple has not created the report yet.' : 'Connected to Apple, no download file yet.')
-    : d.iosState === 'error' ? `Could not reach Apple (${d.iosDetail ?? 'unknown'}).` : 'App Store is not connected.'
-  const google = d.androidState === 'ok' ? `Google Play numbers through ${d.androidThrough}.`
-    : d.androidState === 'waiting' ? (d.androidDetail === 'no_files_yet' ? 'Connected to Google, no report files yet.' : 'Connected to Google, no data yet.')
-    : d.androidState === 'error' ? `Could not reach Google Play (${d.androidDetail ?? 'unknown'}).` : 'Google Play is not connected.'
-  return `${apple} ${google} Apple reports 1 to 2 days late, Google 3 to 7 days.`
+  const apple = d.iosState === 'ok' ? `App Store: numbers through ${d.through}`
+    : d.iosState === 'waiting' ? (d.iosDetail === 'no_report_yet' ? 'App Store: report not created yet' : 'App Store: waiting for the first report')
+    : d.iosState === 'error' ? "App Store: can't reach Apple" : 'App Store: not connected'
+  const google = d.androidState === 'ok' ? `Google Play: numbers through ${d.androidThrough}`
+    : d.androidState === 'waiting' ? 'Google Play: no report files yet'
+    : d.androidState === 'error' ? (/ 403\b/.test(d.androidDetail ?? '') ? 'Google Play: no access yet' : "Google Play: can't reach Google")
+    : 'Google Play: not connected'
+  return `${apple}\n${google}\nApple runs 1-2 days behind, Google 3-7.`
 }
 
 export default function UsersPanel({ s }: { s: UserStats }) {
