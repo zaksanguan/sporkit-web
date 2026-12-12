@@ -134,6 +134,14 @@ export default function UsersPanel({ s }: { s: UserStats }) {
           <div className="grid" style={{ opacity: pending ? 0.5 : 1, transition: 'opacity .15s' }}>
             <C icon="people" title="Users" cap="New sign-ups today" big={n(s.people.today)}
               rows={[...cmp(s.people), ['Total users', n(s.people.total)], ['Owners', n(s.people.owners)], ['iPhones with notifications on', n(s.people.pushIos)], ['Android with notifications on', n(s.people.pushAndroid)]]} />
+            {s.installs ? (
+              <C icon="installs" title="Installs" cap="New installs today (phones that opened the app)" big={n(s.installs.today)}
+                rows={[...cmp(s.installs), ['Sign-ups, same period', n(s.people.period)], ['All installs seen', n(s.installs.total)], ['iPhones', n(s.installs.ios)], ['Android', n(s.installs.android)]]}
+                note="Counts phones seen since Dec 12, when the app started sending anonymous opens. A download that is never opened is not counted: real store downloads are in App Store Connect and the Play Console." />
+            ) : (
+              <C icon="installs" title="Installs" cap="Not available yet" big="-" rows={[['Sign-ups, same period', n(s.people.period)]]}
+                note="The install numbers need the SQL file admin_install_stats.sql to be run once in Supabase." />
+            )}
             <C icon="posting" title="Posting" cap="Posts today" big={n(s.posting.today)}
               rows={[...cmp(s.posting), [`${plural(s.posting.posters, 'User', 'Users')} who posted`, n(s.posting.posters)], ['Full posts', n(s.posting.full)], [`${plural(s.posting.fullUsers, 'User', 'Users')} with a full post`, n(s.posting.fullUsers)]]} />
             <C icon="sporking" title="Sporking" cap="Sporks today" big={n(s.sporking.today)}
