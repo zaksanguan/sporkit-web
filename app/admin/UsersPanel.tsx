@@ -142,7 +142,8 @@ export default function UsersPanel({ s }: { s: UserStats }) {
               ]}
               note={
                 s.downloads.state === 'ok' ? `App Store numbers through ${s.downloads.through}. Android is not connected yet. Apple reports one to two days late.`
-                : s.downloads.state === 'waiting' ? 'Waiting for Apple to produce its first report. Android is not connected yet.'
+                : s.downloads.state === 'waiting' ? `Connected to Apple. ${s.downloads.detail === 'no_report_yet' ? 'The report has not been created yet.' : 'No download file yet, Apple has not produced its first one.'} Android is not connected yet.`
+                : s.downloads.state === 'apple_error' ? `Could not reach Apple (${s.downloads.detail ?? 'unknown'}). Check the three APPSTORE variables in Vercel.`
                 : s.downloads.state === 'error' ? 'Could not read the store numbers right now.'
                 : 'Store numbers are not connected yet.'
               } />

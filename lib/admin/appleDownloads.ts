@@ -89,7 +89,7 @@ export async function syncAppleDownloads(): Promise<{ ok: boolean; days: number;
   return { ok: true, days: rows.length }
 }
 
-export type StoreDownloads = { total: number | null; period: number | null; today: number | null; ios: number | null; android: number | null; through: string | null; state: 'ok' | 'waiting' | 'not_set_up' | 'error' }
+export type StoreDownloads = { total: number | null; period: number | null; today: number | null; ios: number | null; android: number | null; through: string | null; state: 'ok' | 'waiting' | 'not_set_up' | 'error' | 'apple_error'; detail?: string }
 
 // Read what is stored; sync first when the stored data is older than STALE_MS (one admin page load every few hours pays for it).
 export async function loadStoreDownloads(fromDay: string, todayDay: string): Promise<StoreDownloads> {
@@ -101,11 +101,13 @@ export async function loadStoreDownloads(fromDay: string, todayDay: string): Pro
     let { data, error } = await read()
     if (error) return { ...empty, state: 'error' }
     const newest = (data ?? []).reduce((m, r: any) => (r.updated_at > m ? r.updated_at : m), '')
+    let syncProblem = ''
+    let syncNote = ''
     if (!newest || Date.now() - Date.parse(newest) > STALE_MS) {
-      try { await syncAppleDownloads(); ({ data, error } = await read()) } catch { /* keep what is stored */ }
+      try { const r = await syncAppleDownloads(); syncNote = r.note ?? ''; ({ data, error } = await read()) } catch (e) { syncProblem = e instanceof Error ? e.message : 'unknown' }
     }
     const rows = (data ?? []) as { day: string; platform: string; downloads: number }[]
-    if (rows.length === 0) return { ...empty, state: 'waiting' }
+    if (rows.length === 0) return syncProblem ? { ...empty, state: 'apple_error', detail: syncProblem } : { ...empty, state: 'waiting', detail: syncNote }
     const sum = (f: (r: { day: string; platform: string }) => boolean) => rows.filter(f).reduce((a, r) => a + r.downloads, 0)
     const ios = sum((r) => r.platform === 'ios'), android = sum((r) => r.platform === 'android')
     return {
