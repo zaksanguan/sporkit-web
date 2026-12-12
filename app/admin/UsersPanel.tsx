@@ -35,6 +35,17 @@ function C({ icon, title, cap, big, rows, note, level = 'fine', onOpen }: { icon
   )
 }
 
+// One plain sentence per store under the Downloads card.
+function storeNote(d: UserStats['downloads']): string {
+  const apple = d.iosState === 'ok' ? `App Store numbers through ${d.through}.`
+    : d.iosState === 'waiting' ? (d.iosDetail === 'no_report_yet' ? 'Apple has not created the report yet.' : 'Connected to Apple, no download file yet.')
+    : d.iosState === 'error' ? `Could not reach Apple (${d.iosDetail ?? 'unknown'}).` : 'App Store is not connected.'
+  const google = d.androidState === 'ok' ? `Google Play numbers through ${d.androidThrough}.`
+    : d.androidState === 'waiting' ? (d.androidDetail === 'no_files_yet' ? 'Connected to Google, no report files yet.' : 'Connected to Google, no data yet.')
+    : d.androidState === 'error' ? `Could not reach Google Play (${d.androidDetail ?? 'unknown'}).` : 'Google Play is not connected.'
+  return `${apple} ${google} Apple reports 1 to 2 days late, Google 3 to 7 days.`
+}
+
 export default function UsersPanel({ s }: { s: UserStats }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -140,13 +151,7 @@ export default function UsersPanel({ s }: { s: UserStats }) {
                 ['Installed and opened the app', s.installs ? n(s.installs.total) : '-'],
                 ['Signed up', n(s.people.total)],
               ]}
-              note={
-                s.downloads.state === 'ok' ? `App Store numbers through ${s.downloads.through}. Android is not connected yet. Apple reports one to two days late.`
-                : s.downloads.state === 'waiting' ? `Connected to Apple. ${s.downloads.detail === 'no_report_yet' ? 'The report has not been created yet.' : 'No download file yet, Apple has not produced its first one.'} Android is not connected yet.`
-                : s.downloads.state === 'apple_error' ? `Could not reach Apple (${s.downloads.detail ?? 'unknown'}). Check the three APPSTORE variables in Vercel.`
-                : s.downloads.state === 'error' ? 'Could not read the store numbers right now.'
-                : 'Store numbers are not connected yet.'
-              } />
+              note={storeNote(s.downloads)} />
             <C icon="people" title="Users" cap="New sign-ups today" big={n(s.people.today)}
               rows={[...cmp(s.people), ['Total users', n(s.people.total)], ['Owners', n(s.people.owners)], ['iPhones with notifications on', n(s.people.pushIos)], ['Android with notifications on', n(s.people.pushAndroid)]]} />
             <C icon="posting" title="Posting" cap="Posts today" big={n(s.posting.today)}
