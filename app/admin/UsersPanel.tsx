@@ -4,6 +4,7 @@ import { CARD_CLASS, StatusPill } from './status'
 import { ClaimsEntry, ClaimsPage } from './ClaimsPanel'
 import { ReportsPage } from './ReportsPanel'
 import { USER_ICONS } from './userIcons'
+import { saveStoreDownloads } from './actions'
 import type { Level } from './status'
 import type { UserStats } from './userStats'
 import { useState, useTransition } from 'react'
@@ -15,7 +16,7 @@ const cmp = (w: { period: number; prev: number | null }): Row[] => (w.prev === n
 const plural = (x: number, one: string, many: string) => (x === 1 ? one : many)
 const days = (d: number | null) => (d === null ? '-' : d === 0 ? 'Today' : d + (d === 1 ? ' day' : ' days'))
 
-function C({ icon, title, cap, big, rows, note, level = 'fine', onOpen }: { icon: string; title: string; cap: string; big: string; rows: Row[]; note?: string; level?: Level; onOpen?: () => void }) {
+function C({ icon, title, cap, big, rows, note, level = 'fine', onOpen, children }: { icon: string; title: string; cap: string; big: string; rows: Row[]; note?: string; level?: Level; onOpen?: () => void; children?: React.ReactNode }) {
   return (
     <div className={CARD_CLASS[level]}>
       <div className="hd">
@@ -30,7 +31,37 @@ function C({ icon, title, cap, big, rows, note, level = 'fine', onOpen }: { icon
         ))}
       </div>
       {note ? <div className="lbl" style={{ marginTop: 8 }}>{note}</div> : null}
+      {children}
       {onOpen ? <button className="detail-link" onClick={onOpen}>View details</button> : null}
+    </div>
+  )
+}
+
+const MSG: Record<string, string> = {
+  saved: 'Saved.', nothing: 'Type at least one number.', bad_number: 'Numbers only, please.',
+  lower_than_before: 'That is lower than the last number you typed for that store. Totals only go up, so check it.', error: 'Could not save. Try again.',
+}
+function DownloadsForm() {
+  const router = useRouter()
+  const [ios, setIos] = useState('')
+  const [android, setAndroid] = useState('')
+  const [msg, setMsg] = useState('')
+  const [busy, startBusy] = useTransition()
+  const save = () => startBusy(async () => {
+    const r = await saveStoreDownloads(ios, android)
+    setMsg(MSG[r.result] ?? 'Could not save. Try again.')
+    if (r.result === 'saved') { setIos(''); setAndroid(''); router.refresh() }
+  })
+  const box = { width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-strong)', background: 'var(--surface-1)', color: 'var(--text-primary)', font: 'inherit', fontSize: 16 } as const
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div className="lbl">Type the current totals from the stores</div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+        <input style={box} inputMode="numeric" placeholder="App Store total" aria-label="App Store total" value={ios} onChange={(e) => setIos(e.target.value)} />
+        <input style={box} inputMode="numeric" placeholder="Google Play total" aria-label="Google Play total" value={android} onChange={(e) => setAndroid(e.target.value)} />
+      </div>
+      <button className="detail-link" disabled={busy || (ios.trim() === '' && android.trim() === '')} onClick={save}>{busy ? 'Saving...' : 'Save totals'}</button>
+      {msg ? <div className="lbl" style={{ marginTop: 6 }}>{msg}</div> : null}
     </div>
   )
 }
@@ -132,16 +163,26 @@ export default function UsersPanel({ s }: { s: UserStats }) {
             </label>
           </div>
           <div className="grid" style={{ opacity: pending ? 0.5 : 1, transition: 'opacity .15s' }}>
-            <C icon="people" title="Users" cap="New sign-ups today" big={n(s.people.today)}
-              rows={[...cmp(s.people), ['Total users', n(s.people.total)], ['Owners', n(s.people.owners)], ['iPhones with notifications on', n(s.people.pushIos)], ['Android with notifications on', n(s.people.pushAndroid)]]} />
-            {s.installs ? (
-              <C icon="installs" title="Installs" cap="New installs today" big={n(s.installs.today)}
-                rows={[...cmp(s.installs), ['Sign-ups (same period)', n(s.people.period)], ['All installs', n(s.installs.total)], ['iPhones', n(s.installs.ios)], ['Android', n(s.installs.android)]]}
-                note="Since Dec 12. Not store downloads." />
+            {s.downloads ? (
+              <C icon="installs" title="Downloads" cap="Store downloads, total" big={s.downloads.total === null ? '-' : n(s.downloads.total)}
+                rows={[['This period', s.downloads.period === null ? '-' : n(s.downloads.period)], ['iPhone', s.downloads.ios === null ? '-' : n(s.downloads.ios)], ['Android', s.downloads.android === null ? '-' : n(s.downloads.android)], ['Last typed', s.downloads.updated ? new Date(s.downloads.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' }) : '-']]}
+                note="Typed by hand from App Store Connect and Play Console. Apple and Google do not share this with our database.">
+                <DownloadsForm />
+              </C>
             ) : (
-              <C icon="installs" title="Installs" cap="Not available yet" big="-" rows={[['Sign-ups (same period)', n(s.people.period)]]}
+              <C icon="installs" title="Downloads" cap="Not available yet" big="-" rows={[]}
+                note="Needs the SQL file admin_store_downloads.sql to be run once in Supabase." />
+            )}
+            {s.installs ? (
+              <C icon="installs" title="Opened the app" cap="New phones that opened the app today" big={n(s.installs.today)}
+                rows={[...cmp(s.installs), ['Sign-ups (same period)', n(s.people.period)], ['All phones', n(s.installs.total)], ['iPhones', n(s.installs.ios)], ['Android', n(s.installs.android)]]}
+                note="Counted from Dec 12, only phones that opened the app." />
+            ) : (
+              <C icon="installs" title="Opened the app" cap="Not available yet" big="-" rows={[['Sign-ups (same period)', n(s.people.period)]]}
                 note="The install numbers need the SQL file admin_install_stats.sql to be run once in Supabase." />
             )}
+            <C icon="people" title="Users" cap="New sign-ups today" big={n(s.people.today)}
+              rows={[...cmp(s.people), ['Total users', n(s.people.total)], ['Owners', n(s.people.owners)], ['iPhones with notifications on', n(s.people.pushIos)], ['Android with notifications on', n(s.people.pushAndroid)]]} />
             <C icon="posting" title="Posting" cap="Posts today" big={n(s.posting.today)}
               rows={[...cmp(s.posting), [`${plural(s.posting.posters, 'User', 'Users')} who posted`, n(s.posting.posters)], ['Full posts', n(s.posting.full)], [`${plural(s.posting.fullUsers, 'User', 'Users')} with a full post`, n(s.posting.fullUsers)]]} />
             <C icon="sporking" title="Sporking" cap="Sporks today" big={n(s.sporking.today)}

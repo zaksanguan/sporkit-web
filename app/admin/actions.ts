@@ -458,3 +458,26 @@ export async function hideReportedVideo(reportId: string): Promise<{ result: str
   if (error || typeof data !== 'string') return { result: 'error' }
   return { result: data }
 }
+
+// Downloads card: Zak types the current download total from each store. One snapshot row per store that is filled in.
+// A total can only go up, so a lower number than the last one typed is refused (a typo guard). Results: saved | nothing | bad_number | lower_than_before | error.
+export async function saveStoreDownloads(ios: string, android: string): Promise<{ result: string }> {
+  await requireAdmin()
+  const parse = (v: string): number | null | 'bad' => {
+    const t = (typeof v === 'string' ? v : '').replace(/[,\s]/g, '')
+    if (t === '') return null
+    return /^\d{1,8}$/.test(t) ? Number(t) : 'bad'
+  }
+  const vals: [string, number | null | 'bad'][] = [['ios', parse(ios)], ['android', parse(android)]]
+  if (vals.some(([, v]) => v === 'bad')) return { result: 'bad_number' }
+  const todo = vals.filter(([, v]) => v !== null) as [string, number][]
+  if (todo.length === 0) return { result: 'nothing' }
+  const db = supabaseAdmin()
+  for (const [pf, total] of todo) {
+    const { data, error } = await db.from('admin_store_downloads').select('total').eq('platform', pf).order('recorded_at', { ascending: false }).limit(1)
+    if (error) return { result: 'error' }
+    if (data && data.length > 0 && total < data[0].total) return { result: 'lower_than_before' }
+  }
+  const { error } = await db.from('admin_store_downloads').insert(todo.map(([platform, total]) => ({ platform, total })))
+  return { result: error ? 'error' : 'saved' }
+}

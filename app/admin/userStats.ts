@@ -32,6 +32,8 @@ export type UserStats = {
   viewing: Windows
   // null = the install numbers could not be read (SQL not run yet): the card then says so instead of showing zeros.
   installs: (Windows & { total: number; ios: number; android: number }) | null
+  // Store download totals typed by hand (table admin_store_downloads). null = table missing (SQL not run). total null = nothing typed yet.
+  downloads: { total: number | null; ios: number | null; android: number | null; today: number | null; period: number | null; updated: string | null } | null
   health: { claims: number; claimsOldestDays: number | null; reports: number; reportsOldestDays: number | null; level: 'fine' | 'watch' | 'act'; list: WaitItem[]; claimItems: ClaimItem[]; reportItems: ReportItem[] }
   error?: string
 }
@@ -124,6 +126,33 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
       const { data: inst, error: instErr } = await db.rpc('admin_install_stats', { p_today: iso(t0), p_from: iso(w0), p_prev_from: p0 === null ? null : iso(p0) })
       if (!instErr && inst) installs = { today: inst.today ?? 0, period: inst.period ?? 0, prev: inst.prev ?? null, total: inst.total ?? 0, ios: inst.ios ?? 0, android: inst.android ?? 0 }
     } catch { installs = null }
+    // Download totals: each save is a snapshot per store; today/period = latest total minus the snapshot at the start of the window.
+    // Before the stores went live (LAUNCH_MS) the total was 0, so a window that starts before launch counts from 0.
+    const LAUNCH_MS = Date.parse('2026-12-11T02:00:00Z')
+    let downloads: UserStats['downloads'] = null
+    try {
+      const { data: snaps, error: snapErr } = await db.from('admin_store_downloads').select('platform, total, recorded_at').order('recorded_at', { ascending: true }).limit(5000)
+      if (!snapErr) {
+        const rows = (snaps ?? []) as { platform: 'ios' | 'android'; total: number; recorded_at: string }[]
+        const latest = (pf: string) => { const r = rows.filter((x) => x.platform === pf); return r.length ? r[r.length - 1] : null }
+        const at = (pf: string, ms: number): number | null => {
+          const before = rows.filter((x) => x.platform === pf && Date.parse(x.recorded_at) <= ms)
+          if (before.length) return before[before.length - 1].total
+          return ms <= LAUNCH_MS ? 0 : null
+        }
+        const li = latest('ios'), la = latest('android')
+        const diff = (from: number) => {
+          const parts = (['ios', 'android'] as const).map((pf) => { const l = latest(pf); if (!l) return 0; const b = at(pf, from); return b === null ? null : l.total - b })
+          return parts.some((x) => x === null) ? null : (parts as number[]).reduce((a, b) => a + b, 0)
+        }
+        const newest = [li, la].filter(Boolean).map((r) => r!.recorded_at).sort().pop() ?? null
+        downloads = {
+          total: li || la ? (li?.total ?? 0) + (la?.total ?? 0) : null,
+          ios: li?.total ?? null, android: la?.total ?? null,
+          today: li || la ? diff(t0) : null, period: li || la ? diff(w0) : null, updated: newest,
+        }
+      }
+    } catch { downloads = null }
     const posters = new Set((posterRows.data ?? []).map((r: { creator_id: string | null }) => r.creator_id)).size
     // Flavor ratings for the videos in the window, read in small chunks (long id lists break the request address).
     type Flav = { user_id: string; video_id: string; source: string; sweet_salty: number | null; mild_spicy: number | null; bland_savory: number | null; mellow_sour: number | null; light_rich: number | null }
@@ -253,6 +282,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
       sporking: { ...sporking, reviews, full: fullReviews.length, fullUsers: fullReviewUsers },
       viewing,
       installs,
+      downloads,
       health: {
         claims: waitingClaims.count,
         claimsOldestDays: oldestDays(waitingClaims.oldest ?? undefined),
@@ -266,7 +296,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
     const z = { today: 0, period: 0, prev: 0 }
     return {
       period,
-      people: { ...z, total: 0, owners: 0, pushIos: 0, pushAndroid: 0 }, posting: { ...z, posters: 0, full: 0, fullUsers: 0 }, sporking: { ...z, reviews: 0, full: 0, fullUsers: 0 }, viewing: z, installs: null,
+      people: { ...z, total: 0, owners: 0, pushIos: 0, pushAndroid: 0 }, posting: { ...z, posters: 0, full: 0, fullUsers: 0 }, sporking: { ...z, reviews: 0, full: 0, fullUsers: 0 }, viewing: z, installs: null, downloads: null,
       health: { claims: 0, claimsOldestDays: null, reports: 0, reportsOldestDays: null, level: 'fine', list: [], claimItems: [], reportItems: [] },
       error: e instanceof Error ? e.message : 'unknown',
     }
