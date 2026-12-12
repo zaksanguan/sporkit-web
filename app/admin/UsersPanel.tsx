@@ -135,11 +135,11 @@ export default function UsersPanel({ s }: { s: UserStats }) {
             <C icon="people" title="Users" cap="New sign-ups today" big={n(s.people.today)}
               rows={[...cmp(s.people), ['Total users', n(s.people.total)], ['Owners', n(s.people.owners)], ['iPhones with notifications on', n(s.people.pushIos)], ['Android with notifications on', n(s.people.pushAndroid)]]} />
             {s.installs ? (
-              <C icon="installs" title="Installs" cap="New installs today (phones that opened the app)" big={n(s.installs.today)}
-                rows={[...cmp(s.installs), ['Sign-ups, same period', n(s.people.period)], ['All installs seen', n(s.installs.total)], ['iPhones', n(s.installs.ios)], ['Android', n(s.installs.android)]]}
-                note="Counts phones seen since Dec 12, when the app started sending anonymous opens. A download that is never opened is not counted: real store downloads are in App Store Connect and the Play Console." />
+              <C icon="installs" title="Installs" cap="New installs today" big={n(s.installs.today)}
+                rows={[...cmp(s.installs), ['Sign-ups (same period)', n(s.people.period)], ['All installs', n(s.installs.total)], ['iPhones', n(s.installs.ios)], ['Android', n(s.installs.android)]]}
+                note="Since Dec 12. Not store downloads." />
             ) : (
-              <C icon="installs" title="Installs" cap="Not available yet" big="-" rows={[['Sign-ups, same period', n(s.people.period)]]}
+              <C icon="installs" title="Installs" cap="Not available yet" big="-" rows={[['Sign-ups (same period)', n(s.people.period)]]}
                 note="The install numbers need the SQL file admin_install_stats.sql to be run once in Supabase." />
             )}
             <C icon="posting" title="Posting" cap="Posts today" big={n(s.posting.today)}
