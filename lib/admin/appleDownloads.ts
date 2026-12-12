@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'
 import zlib from 'node:zlib'
 import { supabaseAdmin } from '../supabaseAdmin'
+import { googleConfigured, syncGoogleDownloads } from './googlePlayDownloads'
 
 // Apple App Store downloads for the admin Users tab (Dec 12, 2026).
 // Reads Apple's Analytics Reports API ("App Downloads Standard", daily instances), counts only "First-time Download" rows,
@@ -89,34 +90,50 @@ export async function syncAppleDownloads(): Promise<{ ok: boolean; days: number;
   return { ok: true, days: rows.length }
 }
 
-export type StoreDownloads = { total: number | null; period: number | null; today: number | null; ios: number | null; android: number | null; through: string | null; state: 'ok' | 'waiting' | 'not_set_up' | 'error' | 'apple_error'; detail?: string }
+export type StoreState = 'ok' | 'waiting' | 'not_set_up' | 'error'
+export type StoreDownloads = {
+  total: number | null; period: number | null; today: number | null; ios: number | null; android: number | null
+  through: string | null; androidThrough: string | null
+  iosState: StoreState; androidState: StoreState; iosDetail?: string; androidDetail?: string
+}
 
 // Read what is stored; sync first when the stored data is older than STALE_MS (one admin page load every few hours pays for it).
+// Apple and Google are synced separately: one failing never hides the other.
 export async function loadStoreDownloads(fromDay: string, todayDay: string): Promise<StoreDownloads> {
-  const empty: StoreDownloads = { total: null, period: null, today: null, ios: null, android: null, through: null, state: 'not_set_up' }
-  if (!appleConfigured()) return empty
+  const empty: StoreDownloads = { total: null, period: null, today: null, ios: null, android: null, through: null, androidThrough: null, iosState: 'not_set_up', androidState: 'not_set_up' }
+  const iosOn = appleConfigured(), androidOn = googleConfigured()
+  if (!iosOn && !androidOn) return empty
   try {
     const db = supabaseAdmin()
-    const read = () => db.from('admin_store_downloads_daily').select('day, platform, downloads, updated_at').order('day', { ascending: true }).limit(2000)
+    const read = () => db.from('admin_store_downloads_daily').select('day, platform, downloads, updated_at').order('day', { ascending: true }).limit(4000)
     let { data, error } = await read()
-    if (error) return { ...empty, state: 'error' }
-    const newest = (data ?? []).reduce((m, r: any) => (r.updated_at > m ? r.updated_at : m), '')
-    let syncProblem = ''
-    let syncNote = ''
-    if (!newest || Date.now() - Date.parse(newest) > STALE_MS) {
-      try { const r = await syncAppleDownloads(); syncNote = r.note ?? ''; ({ data, error } = await read()) } catch (e) { syncProblem = e instanceof Error ? e.message : 'unknown' }
+    if (error) return { ...empty, iosState: iosOn ? 'error' : 'not_set_up', androidState: androidOn ? 'error' : 'not_set_up' }
+    const newest = (pf: string) => (data ?? []).filter((r: any) => r.platform === pf).reduce((m: string, r: any) => (r.updated_at > m ? r.updated_at : m), '')
+    const stale = (pf: string) => { const n = newest(pf); return !n || Date.now() - Date.parse(n) > STALE_MS }
+    const detail: Record<string, string> = {}
+    const problem: Record<string, string> = {}
+    if (iosOn && stale('ios')) {
+      try { detail.ios = (await syncAppleDownloads()).note ?? '' } catch (e) { problem.ios = e instanceof Error ? e.message : 'unknown' }
     }
+    if (androidOn && stale('android')) {
+      try { detail.android = (await syncGoogleDownloads()).note ?? '' } catch (e) { problem.android = e instanceof Error ? e.message : 'unknown' }
+    }
+    if (detail.ios !== undefined || detail.android !== undefined || problem.ios || problem.android) ({ data, error } = await read())
     const rows = (data ?? []) as { day: string; platform: string; downloads: number }[]
-    if (rows.length === 0) return syncProblem ? { ...empty, state: 'apple_error', detail: syncProblem } : { ...empty, state: 'waiting', detail: syncNote }
-    const sum = (f: (r: { day: string; platform: string }) => boolean) => rows.filter(f).reduce((a, r) => a + r.downloads, 0)
-    const ios = sum((r) => r.platform === 'ios'), android = sum((r) => r.platform === 'android')
+    const of = (pf: string) => rows.filter((r) => r.platform === pf)
+    const sum = (f: (r: { day: string }) => boolean, pf?: string) => rows.filter((r) => (pf ? r.platform === pf : true) && f(r)).reduce((a, r) => a + r.downloads, 0)
+    const stateOf = (on: boolean, pf: string): StoreState => (!on ? 'not_set_up' : problem[pf] ? (of(pf).length ? 'ok' : 'error') : of(pf).length ? 'ok' : 'waiting')
+    const iosRows = of('ios'), andRows = of('android')
+    const any = iosRows.length + andRows.length > 0
     return {
-      total: ios + android,
-      period: sum((r) => r.day >= fromDay), today: sum((r) => r.day >= todayDay),
-      ios, android: rows.some((r) => r.platform === 'android') ? android : null,
-      through: rows[rows.length - 1].day, state: 'ok',
+      total: any ? sum(() => true) : null,
+      period: any ? sum((r) => r.day >= fromDay) : null, today: any ? sum((r) => r.day >= todayDay) : null,
+      ios: iosRows.length ? sum(() => true, 'ios') : null, android: andRows.length ? sum(() => true, 'android') : null,
+      through: iosRows.length ? iosRows[iosRows.length - 1].day : null, androidThrough: andRows.length ? andRows[andRows.length - 1].day : null,
+      iosState: stateOf(iosOn, 'ios'), androidState: stateOf(androidOn, 'android'),
+      iosDetail: problem.ios ?? detail.ios, androidDetail: problem.android ?? detail.android,
     }
   } catch {
-    return { ...empty, state: 'error' }
+    return { ...empty, iosState: iosOn ? 'error' : 'not_set_up', androidState: androidOn ? 'error' : 'not_set_up' }
   }
 }

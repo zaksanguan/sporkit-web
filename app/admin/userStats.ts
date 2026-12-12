@@ -272,7 +272,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
     const z = { today: 0, period: 0, prev: 0 }
     return {
       period,
-      people: { ...z, total: 0, owners: 0, pushIos: 0, pushAndroid: 0 }, posting: { ...z, posters: 0, full: 0, fullUsers: 0 }, sporking: { ...z, reviews: 0, full: 0, fullUsers: 0 }, viewing: z, installs: null, downloads: { total: null, period: null, today: null, ios: null, android: null, through: null, state: 'error' },
+      people: { ...z, total: 0, owners: 0, pushIos: 0, pushAndroid: 0 }, posting: { ...z, posters: 0, full: 0, fullUsers: 0 }, sporking: { ...z, reviews: 0, full: 0, fullUsers: 0 }, viewing: z, installs: null, downloads: { total: null, period: null, today: null, ios: null, android: null, through: null, androidThrough: null, iosState: 'error', androidState: 'error' },
       health: { claims: 0, claimsOldestDays: null, reports: 0, reportsOldestDays: null, level: 'fine', list: [], claimItems: [], reportItems: [] },
       error: e instanceof Error ? e.message : 'unknown',
     }
