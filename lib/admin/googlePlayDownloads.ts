@@ -102,16 +102,38 @@ export async function syncGoogleDownloads(): Promise<{ ok: boolean; days: number
   if (!googleConfigured()) return { ok: false, days: 0, note: 'not_configured' }
   const token = await accessToken()
   const auth = { Authorization: `Bearer ${token}` }
+  const getFile = (name: string) => fetch(`https://storage.googleapis.com/storage/v1/b/${BUCKET}/o/${encodeURIComponent(name)}?alt=media`, { headers: auth, cache: 'no-store' })
   const list = await fetch(`https://storage.googleapis.com/storage/v1/b/${BUCKET}/o?prefix=${encodeURIComponent(`stats/installs/installs_${PACKAGE}_`)}&maxResults=500`, { headers: auth, cache: 'no-store' })
-  if (!list.ok) throw new Error(`google list ${list.status} ${await reason(list)}`.trim())
-  const names = (((await list.json()) as { items?: { name: string }[] }).items ?? []).map((i) => i.name)
-  const files = pickMonthlyFiles(names)
+  let files: string[] = []
+  const preloaded = new Map<string, Buffer>()
+  if (list.ok) {
+    files = pickMonthlyFiles((((await list.json()) as { items?: { name: string }[] }).items ?? []).map((i) => i.name))
+  } else {
+    // Listing refused (no storage.objects.list): try the expected file names for the last three months instead.
+    const listProblem = `google list ${list.status} ${await reason(list)}`.trim()
+    const d = new Date()
+    const months = [0, 1, 2].map((k) => { const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 1)); return `${m.getUTCFullYear()}${String(m.getUTCMonth() + 1).padStart(2, '0')}` })
+    let lastProblem = ''
+    for (const mo of months) {
+      for (const dim of PREFERRED_DIMENSIONS.slice(0, 4)) {
+        const name = `stats/installs/installs_${PACKAGE}_${mo}_${dim}.csv`
+        const res = await getFile(name)
+        if (res.ok) { preloaded.set(name, Buffer.from(await res.arrayBuffer())); files.push(name); break }
+        if (res.status !== 404) lastProblem = `google file ${res.status} ${await reason(res)}`.trim()
+      }
+    }
+    if (files.length === 0) throw new Error(lastProblem ? `${listProblem}; ${lastProblem}` : `${listProblem}; no files found by name`)
+  }
   if (files.length === 0) return { ok: true, days: 0, note: 'no_files_yet' }
   const perDay = new Map<string, number>()
   for (const name of files) {
-    const res = await fetch(`https://storage.googleapis.com/storage/v1/b/${BUCKET}/o/${encodeURIComponent(name)}?alt=media`, { headers: auth, cache: 'no-store' })
-    if (!res.ok) throw new Error(`google file ${res.status} ${await reason(res)}`.trim())
-    for (const [d, n] of parseInstalls(decodeReport(Buffer.from(await res.arrayBuffer())))) perDay.set(d, n)
+    let buf = preloaded.get(name)
+    if (!buf) {
+      const res = await getFile(name)
+      if (!res.ok) throw new Error(`google file ${res.status} ${await reason(res)}`.trim())
+      buf = Buffer.from(await res.arrayBuffer())
+    }
+    for (const [d, n] of parseInstalls(decodeReport(buf))) perDay.set(d, n)
   }
   if (perDay.size === 0) return { ok: true, days: 0, note: 'no_data_yet' }
   const rows = [...perDay].map(([day, downloads]) => ({ day, platform: 'android', downloads, updated_at: new Date().toISOString() }))
