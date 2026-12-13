@@ -1,0 +1,62 @@
+import { spawn } from 'node:child_process'
+
+// Adds a branded end card to a post's video (issue #73): the clip fades into a still card for a few seconds.
+// The output is always 720x1280 (9:16), 30 fps: a landscape clip is centred with dark bars so the card fits.
+export const END_CARD_SECONDS = 3
+export const FADE_SECONDS = 0.6
+export const OUT_W = 720
+export const OUT_H = 1280
+
+function run(bin: string, args: string[], timeoutMs: number): Promise<{ code: number | null; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'] })
+    let stderr = ''
+    p.stderr.on('data', (d) => { stderr += d.toString() })
+    const timer = setTimeout(() => { p.kill('SIGKILL'); reject(new Error('ffmpeg timed out')) }, timeoutMs)
+    p.on('error', (e) => { clearTimeout(timer); reject(e) })
+    p.on('close', (code) => { clearTimeout(timer); resolve({ code, stderr }) })
+  })
+}
+
+// `ffmpeg -i file` exits with an error (no output given) but prints the facts we need on stderr.
+export async function probe(ffmpegPath: string, file: string) {
+  const { stderr } = await run(ffmpegPath, ['-hide_banner', '-i', file], 30_000)
+  const m = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/)
+  if (!m) throw new Error('could not read the video duration')
+  const duration = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3])
+  const hasAudio = /Stream #\d+:\d+.*Audio:/.test(stderr)
+  return { duration, hasAudio }
+}
+
+export async function brandVideo(opts: { ffmpegPath: string; inPath: string; cardPath: string; outPath: string }) {
+  const { ffmpegPath, inPath, cardPath, outPath } = opts
+  const { duration, hasAudio } = await probe(ffmpegPath, inPath)
+  if (duration < FADE_SECONDS + 0.5) throw new Error('video too short')
+  const offset = Math.max(0, duration - FADE_SECONDS).toFixed(3)
+  const total = (duration - FADE_SECONDS + FADE_SECONDS + END_CARD_SECONDS).toFixed(3) // clip + card (the fade overlaps)
+  const cardLen = (END_CARD_SECONDS + FADE_SECONDS).toFixed(3)
+
+  const video =
+    `[0:v]scale=${OUT_W}:${OUT_H}:force_original_aspect_ratio=decrease,pad=${OUT_W}:${OUT_H}:(ow-iw)/2:(oh-ih)/2:color=0x0F0F0F,setsar=1,fps=30,format=yuv420p[a];` +
+    `[1:v]scale=${OUT_W}:${OUT_H},setsar=1,fps=30,format=yuv420p[b];` +
+    `[a][b]xfade=transition=fade:duration=${FADE_SECONDS}:offset=${offset}[v]`
+  const audio = hasAudio
+    ? `;[0:a]aresample=48000,afade=t=out:st=${offset}:d=${FADE_SECONDS},apad=whole_dur=${total}[aud]`
+    : ''
+  const args = [
+    '-hide_banner', '-loglevel', 'error', '-y',
+    '-i', inPath,
+    '-loop', '1', '-framerate', '30', '-t', cardLen, '-i', cardPath,
+    ...(hasAudio ? [] : ['-f', 'lavfi', '-t', total, '-i', 'anullsrc=r=48000:cl=stereo']),
+    '-filter_complex', video + audio,
+    '-map', '[v]', '-map', hasAudio ? '[aud]' : '2:a',
+    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-r', '30',
+    '-c:a', 'aac', '-b:a', '128k', '-ar', '48000',
+    '-t', total,
+    '-movflags', '+faststart',
+    outPath,
+  ]
+  const { code, stderr } = await run(ffmpegPath, args, 240_000)
+  if (code !== 0) throw new Error(`ffmpeg failed (${code}): ${stderr.slice(-400)}`)
+  return { duration, hasAudio }
+}
