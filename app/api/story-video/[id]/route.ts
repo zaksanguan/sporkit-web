@@ -12,7 +12,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 300
 
 const BUCKET = 'story-videos'
-const BRAND_VERSION = 'v3' // bump when the end card design changes so old files are rebuilt
+const BRAND_VERSION = 'v4' // bump when the end card design changes so old files are rebuilt
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ffmpegPath: string = require('ffmpeg-static')
@@ -23,7 +23,8 @@ function mp4Url(videoUrl: string) {
 }
 
 // One build per post at a time on this server instance (the app asks early AND again when Share is tapped).
-const inFlight = new Map<string, Promise<{ url: string; cached: boolean } | { error: string; status: number }>>()
+type Built = { url: string; cached: boolean; timings?: Record<string, number> }
+const inFlight = new Map<string, Promise<Built | { error: string; status: number }>>()
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -71,7 +72,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     inFlight.delete(id)
   }
 
-  async function build(): Promise<{ url: string; cached: boolean } | { error: string; status: number }> {
+  async function build(): Promise<Built | { error: string; status: number }> {
   const t0 = Date.now()
   const lap: Record<string, number> = {}
   const dir = await mkdtemp(join(tmpdir(), 'story-'))
@@ -100,7 +101,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     lap.upload = Date.now() - t2
     // Timings so we can see where the wait goes (issue #73).
     console.log('story-video timing', JSON.stringify({ id, ...lap, totalMs: Date.now() - t0, clipSec: info.duration, inKB: Math.round(inBuf.length / 1024), outKB: Math.round(outBuf.length / 1024) }))
-    return { url, cached: false }
+    return { url, cached: false, timings: { ...lap, totalMs: Date.now() - t0, clipSec: info.duration, inKB: Math.round(inBuf.length / 1024), outKB: Math.round(outBuf.length / 1024) } }
   } catch (e) {
     console.error('story-video failed', id, e)
     return { error: 'failed', status: 500 }

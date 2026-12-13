@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 // Adds a branded end card to a post's video (issue #73): the clip fades into a still card for a few seconds.
 // The output is always 720x1280 (9:16), 30 fps: a landscape clip is centred with dark bars so the card fits.
 export const END_CARD_SECONDS = 3
-export const FADE_SECONDS = 0.6
+export const FADE_SECONDS = 1.0
 export const OUT_W = 720
 export const OUT_H = 1280
 
