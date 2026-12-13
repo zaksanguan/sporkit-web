@@ -6,7 +6,7 @@ import { supabaseAdmin } from '../../../../lib/supabaseAdmin'
 import { brandVideo } from '../../../../lib/storyVideo'
 
 // Branded video for sharing a post to an Instagram Story (issue #73).
-// POST with the signed-in user's token. Only the poster can ask. The result is cached in the private
+// POST with the signed-in user's token. Any signed-in person can ask for any active in-app post (Zak, Dec 13). The result is cached in the private
 // `story-videos` bucket (one file per post) and the app gets a short-lived download link.
 export const runtime = 'nodejs'
 export const maxDuration = 300
@@ -39,13 +39,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { data: video } = await admin
     .from('videos')
-    .select('id, creator_id, source, status, video_url')
+    .select('id, source, status, video_url')
     .eq('id', id)
     .maybeSingle()
   if (!video || video.status !== 'active' || video.source !== 'direct_upload') {
     return NextResponse.json({ error: 'not_found' }, { status: 404 })
   }
-  if (video.creator_id !== userData.user.id) return NextResponse.json({ error: 'not_yours' }, { status: 403 })
 
   const path = `${BRAND_VERSION}/${id}.mp4`
   const videoUrl: string = video.video_url
