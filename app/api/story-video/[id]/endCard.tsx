@@ -1,11 +1,17 @@
 import { ImageResponse } from 'next/og'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { OUT_W, OUT_H } from '../../../../lib/storyVideo'
 
 // Rough end card (Zak's Figma design replaces this).
 const ORANGE = '#FF8C00'
 const PAGE = '#0F0F0F'
 
-const font = (file: string) => fetch(new URL(`../../story/fonts/${file}`, import.meta.url)).then((r) => r.arrayBuffer())
+// Read from disk (a file: fetch is not implemented on Vercel). The files are shipped via outputFileTracingIncludes.
+const font = async (file: string) => {
+  const buf = await readFile(join(process.cwd(), 'app/api/story/fonts', file))
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer
+}
 
 export async function endCardPng(): Promise<Buffer> {
   const [jakarta800, inter600] = await Promise.all([font('jakarta-800.woff'), font('inter-latin-600-normal.woff')])
