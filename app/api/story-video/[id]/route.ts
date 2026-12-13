@@ -22,6 +22,9 @@ function mp4Url(videoUrl: string) {
   return videoUrl.replace(/\/playlist\.m3u8.*$/, '/play_720p.mp4')
 }
 
+// One build per post at a time on this server instance (the app asks early AND again when Share is tapped).
+const inFlight = new Map<string, Promise<{ url: string; cached: boolean } | { error: string; status: number }>>()
+
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'bad_id' }, { status: 400 })
@@ -44,6 +47,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (video.creator_id !== userData.user.id) return NextResponse.json({ error: 'not_yours' }, { status: 403 })
 
   const path = `${BRAND_VERSION}/${id}.mp4`
+  const videoUrl: string = video.video_url
   const sign = async () => {
     const { data } = await admin.storage.from(BUCKET).createSignedUrl(path, 3600)
     return data?.signedUrl ?? null
@@ -53,28 +57,55 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const existing = await sign()
   if (existing) return NextResponse.json({ url: existing, cached: true })
 
+  const running = inFlight.get(id)
+  if (running) {
+    const r = await running
+    return 'url' in r ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: r.status })
+  }
+  const job = build()
+  inFlight.set(id, job)
+  try {
+    const r = await job
+    return 'url' in r ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: r.status })
+  } finally {
+    inFlight.delete(id)
+  }
+
+  async function build(): Promise<{ url: string; cached: boolean } | { error: string; status: number }> {
+  const t0 = Date.now()
+  const lap: Record<string, number> = {}
   const dir = await mkdtemp(join(tmpdir(), 'story-'))
   try {
-    const src = await fetch(mp4Url(video.video_url))
-    if (!src.ok) return NextResponse.json({ error: 'source_unavailable' }, { status: 502 })
+    const src = await fetch(mp4Url(videoUrl))
+    if (!src.ok) return { error: 'source_unavailable', status: 502 }
     const inPath = join(dir, 'in.mp4')
-    await writeFile(inPath, Buffer.from(await src.arrayBuffer()))
+    const inBuf = Buffer.from(await src.arrayBuffer())
+    await writeFile(inPath, inBuf)
+    lap.download = Date.now() - t0
     const cardPath = join(dir, 'card.png')
     await copyFile(join(process.cwd(), 'lib/assets/story-end-card.png'), cardPath)
     const outPath = join(dir, 'out.mp4')
-    await brandVideo({ ffmpegPath, inPath, cardPath, outPath })
+    const t1 = Date.now()
+    const info = await brandVideo({ ffmpegPath, inPath, cardPath, outPath })
+    lap.encode = Date.now() - t1
 
+    const t2 = Date.now()
+    const outBuf = await readFile(outPath)
     const { error: upErr } = await admin.storage
       .from(BUCKET)
-      .upload(path, await readFile(outPath), { contentType: 'video/mp4', upsert: true })
-    if (upErr) return NextResponse.json({ error: 'save_failed' }, { status: 500 })
+      .upload(path, outBuf, { contentType: 'video/mp4', upsert: true })
+    if (upErr) return { error: 'save_failed', status: 500 }
     const url = await sign()
-    if (!url) return NextResponse.json({ error: 'save_failed' }, { status: 500 })
-    return NextResponse.json({ url, cached: false })
+    if (!url) return { error: 'save_failed', status: 500 }
+    lap.upload = Date.now() - t2
+    // Timings so we can see where the wait goes (issue #73).
+    console.log('story-video timing', JSON.stringify({ id, ...lap, totalMs: Date.now() - t0, clipSec: info.duration, inKB: Math.round(inBuf.length / 1024), outKB: Math.round(outBuf.length / 1024) }))
+    return { url, cached: false }
   } catch (e) {
     console.error('story-video failed', id, e)
-    return NextResponse.json({ error: 'failed' }, { status: 500 })
+    return { error: 'failed', status: 500 }
   } finally {
     await rm(dir, { recursive: true, force: true })
+  }
   }
 }
