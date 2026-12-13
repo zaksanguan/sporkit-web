@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
-import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, writeFile, readFile, copyFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { supabaseAdmin } from '../../../../lib/supabaseAdmin'
 import { brandVideo } from '../../../../lib/storyVideo'
-import { endCardPng } from './endCard'
 
 // Branded video for sharing a post to an Instagram Story (issue #73).
 // POST with the signed-in user's token. Only the poster can ask. The result is cached in the private
@@ -13,7 +12,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 300
 
 const BUCKET = 'story-videos'
-const BRAND_VERSION = 'v1' // bump when the end card design changes so old files are rebuilt
+const BRAND_VERSION = 'v2' // bump when the end card design changes so old files are rebuilt
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ffmpegPath: string = require('ffmpeg-static')
@@ -61,7 +60,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const inPath = join(dir, 'in.mp4')
     await writeFile(inPath, Buffer.from(await src.arrayBuffer()))
     const cardPath = join(dir, 'card.png')
-    await writeFile(cardPath, await endCardPng())
+    await copyFile(join(process.cwd(), 'lib/assets/story-end-card.png'), cardPath)
     const outPath = join(dir, 'out.mp4')
     await brandVideo({ ffmpegPath, inPath, cardPath, outPath })
 
