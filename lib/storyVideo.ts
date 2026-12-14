@@ -28,8 +28,16 @@ export async function probe(ffmpegPath: string, file: string) {
   return { duration, hasAudio }
 }
 
-export async function brandVideo(opts: { ffmpegPath: string; inPath: string; cardPath: string; outPath: string }) {
-  const { ffmpegPath, inPath, cardPath, outPath } = opts
+// `handle` = the poster's @username drawn as a transparent PNG (lib/storyHandle.ts) that is laid over the card at `handle.x/y`
+// (card coordinates, 1080x1920) before the card is scaled down. No handle = the plain card.
+export async function brandVideo(opts: {
+  ffmpegPath: string
+  inPath: string
+  cardPath: string
+  outPath: string
+  handle?: { path: string; x: number; y: number }
+}) {
+  const { ffmpegPath, inPath, cardPath, outPath, handle } = opts
   const { duration, hasAudio } = await probe(ffmpegPath, inPath)
   if (duration < FADE_SECONDS + 0.5) throw new Error('video too short')
   const offset = Math.max(0, duration - FADE_SECONDS).toFixed(3)
@@ -38,7 +46,9 @@ export async function brandVideo(opts: { ffmpegPath: string; inPath: string; car
 
   const video =
     `[0:v]scale=${OUT_W}:${OUT_H}:force_original_aspect_ratio=decrease,pad=${OUT_W}:${OUT_H}:(ow-iw)/2:(oh-ih)/2:color=0x0F0F0F,setsar=1,fps=30,format=yuv420p[a];` +
-    `[1:v]scale=${OUT_W}:${OUT_H},setsar=1,fps=30,format=yuv420p[b];` +
+    (handle
+      ? `[2:v]format=rgba[h];[1:v][h]overlay=${handle.x}:${handle.y}:format=auto[c];[c]scale=${OUT_W}:${OUT_H},setsar=1,fps=30,format=yuv420p[b];`
+      : `[1:v]scale=${OUT_W}:${OUT_H},setsar=1,fps=30,format=yuv420p[b];`) +
     `[a][b]xfade=transition=fade:duration=${FADE_SECONDS}:offset=${offset}[v]`
   const audio = hasAudio
     ? `;[0:a]aresample=48000,afade=t=out:st=${offset}:d=${FADE_SECONDS},apad=whole_dur=${total}[aud]`
@@ -47,9 +57,10 @@ export async function brandVideo(opts: { ffmpegPath: string; inPath: string; car
     '-hide_banner', '-loglevel', 'error', '-y',
     '-i', inPath,
     '-loop', '1', '-framerate', '30', '-t', cardLen, '-i', cardPath,
+    ...(handle ? ['-loop', '1', '-framerate', '30', '-t', cardLen, '-i', handle.path] : []),
     ...(hasAudio ? [] : ['-f', 'lavfi', '-t', total, '-i', 'anullsrc=r=48000:cl=stereo']),
     '-filter_complex', video + audio,
-    '-map', '[v]', '-map', hasAudio ? '[aud]' : '2:a',
+    '-map', '[v]', '-map', hasAudio ? '[aud]' : `${handle ? 3 : 2}:a`,
     '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-r', '30',
     '-c:a', 'aac', '-b:a', '128k', '-ar', '48000',
     '-t', total,

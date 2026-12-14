@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   // keep it out of the bundle and make sure Vercel ships its binary with that route.
   serverExternalPackages: ['ffmpeg-static'],
   outputFileTracingIncludes: {
-    '/api/story-video/\\[id\\]': ['./node_modules/ffmpeg-static/ffmpeg', './lib/assets/story-end-card.png'],
+    '/api/story-video/\\[id\\]': ['./node_modules/ffmpeg-static/ffmpeg', './lib/assets/story-end-card.png', './lib/assets/plus-jakarta-sans-latin-400.woff'],
   },
 };
 

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { supabaseAdmin } from '../../../../lib/supabaseAdmin'
 import { brandVideo } from '../../../../lib/storyVideo'
+import { cleanHandle, renderHandlePng, HANDLE_BOX } from '../../../../lib/storyHandle'
 
 // Branded video for sharing a post to an Instagram Story (issue #73).
 // POST with the signed-in user's token. Any signed-in person can ask for any active in-app post (Zak, Dec 13). The result is cached in the private
@@ -12,7 +13,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 300
 
 const BUCKET = 'story-videos'
-const BRAND_VERSION = 'v4' // bump when the end card design changes so old files are rebuilt
+const BRAND_VERSION = 'v5' // bump when the end card design changes so old files are rebuilt (v5: new layout + poster @username)
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ffmpegPath: string = require('ffmpeg-static')
@@ -39,14 +40,32 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { data: video } = await admin
     .from('videos')
-    .select('id, source, status, video_url')
+    .select('id, source, status, video_url, creator_id')
     .eq('id', id)
     .maybeSingle()
   if (!video || video.status !== 'active' || video.source !== 'direct_upload') {
     return NextResponse.json({ error: 'not_found' }, { status: 404 })
   }
 
-  const path = `${BRAND_VERSION}/${id}.mp4`
+  // A blocked poster (either direction) is "not found", the same as on the video screen.
+  const me = userData.user.id
+  if (video.creator_id && video.creator_id !== me) {
+    const { data: blk } = await admin
+      .from('blocks')
+      .select('id')
+      .or(`and(blocker_id.eq.${me},blocked_id.eq.${video.creator_id}),and(blocker_id.eq.${video.creator_id},blocked_id.eq.${me})`)
+      .limit(1)
+    if (blk && blk.length > 0) return NextResponse.json({ error: 'not_found' }, { status: 404 })
+  }
+
+  // The poster's @username goes on the end card. The file name includes it, so a renamed poster gets a fresh video.
+  let handle: string | null = null
+  if (video.creator_id) {
+    const { data: poster } = await admin.from('users').select('username').eq('id', video.creator_id).maybeSingle()
+    handle = cleanHandle(poster?.username)
+  }
+
+  const path = `${BRAND_VERSION}/${id}${handle ? `-${handle}` : ''}.mp4`
   const videoUrl: string = video.video_url
   const sign = async () => {
     const { data } = await admin.storage.from(BUCKET).createSignedUrl(path, 3600)
@@ -57,18 +76,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const existing = await sign()
   if (existing) return NextResponse.json({ url: existing, cached: true })
 
-  const running = inFlight.get(id)
+  const running = inFlight.get(path)
   if (running) {
     const r = await running
     return 'url' in r ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: r.status })
   }
   const job = build()
-  inFlight.set(id, job)
+  inFlight.set(path, job)
   try {
     const r = await job
     return 'url' in r ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: r.status })
   } finally {
-    inFlight.delete(id)
+    inFlight.delete(path)
   }
 
   async function build(): Promise<Built | { error: string; status: number }> {
@@ -85,8 +104,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const cardPath = join(dir, 'card.png')
     await copyFile(join(process.cwd(), 'lib/assets/story-end-card.png'), cardPath)
     const outPath = join(dir, 'out.mp4')
+    let handleOpt: { path: string; x: number; y: number } | undefined
+    if (handle) {
+      try {
+        const handlePath = join(dir, 'handle.png')
+        await writeFile(handlePath, await renderHandlePng(handle))
+        handleOpt = { path: handlePath, x: HANDLE_BOX.x, y: HANDLE_BOX.y }
+      } catch (e) {
+        console.error('story-video handle failed (card built without it)', id, e) // never block the share over the name
+      }
+    }
     const t1 = Date.now()
-    const info = await brandVideo({ ffmpegPath, inPath, cardPath, outPath })
+    const info = await brandVideo({ ffmpegPath, inPath, cardPath, outPath, handle: handleOpt })
     lap.encode = Date.now() - t1
 
     const t2 = Date.now()
