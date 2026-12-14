@@ -13,7 +13,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 300
 
 const BUCKET = 'story-videos'
-const BRAND_VERSION = 'v5' // bump when the end card design changes so old files are rebuilt (v5: new layout + poster @username)
+const BRAND_VERSION = 'v6' // bump when the end card design changes so old files are rebuilt (v6: card at 130% again, with the poster @username)
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ffmpegPath: string = require('ffmpeg-static')
