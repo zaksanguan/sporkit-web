@@ -135,7 +135,7 @@ function VoteCard({
 }
 
 export default async function Home() {
-  const latest = await getLatestPosts(3);
+  const latest = await getLatestPosts(9);
   return (
     <main>
       {/* HERO */}
@@ -177,7 +177,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* LATEST POSTS (hidden until there are 3 real in-app posts) */}
+      {/* LATEST POSTS (hidden until there are 3 real in-app posts; shows up to 9) */}
       {latest.length >= 3 && (
         <section className="section" id="latest">
           <div className="head">
