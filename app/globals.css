@@ -295,7 +295,28 @@ button.spin-btn { border: 0; cursor: pointer; }
 
 /* ---------- latest posts + video modal ---------- */
 #latest, #worth-it, #restaurants { background: var(--card); }
-.latest-grid { width: 100%; max-width: 1056px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.latest-wrap { position: relative; width: 100%; max-width: 1056px; }
+/* desktop: a carousel of pages, 3 cards per page; arrows + page dots move it, a trackpad swipe snaps per page */
+.latest-grid {
+  width: 100%; display: flex; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.latest-grid::-webkit-scrollbar { display: none; }
+.latest-grid .latest-card { flex: 0 0 calc((100% - 48px) / 3); scroll-snap-align: none; }
+.latest-grid .latest-card:nth-child(3n + 1) { scroll-snap-align: start; }
+.latest-card-extra { display: none; }
+.latest-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 44px; height: 44px;
+  border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  background: var(--card); border: 1px solid var(--border-strong);
+}
+.latest-arrow svg path { stroke-opacity: 1; }
+.latest-arrow:hover:not(:disabled) { border-color: var(--orange); }
+.latest-arrow:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.latest-arrow:disabled { opacity: 0.35; cursor: default; }
+.latest-arrow-prev { left: -22px; }
+.latest-arrow-prev svg { transform: rotate(180deg); }
+.latest-arrow-next { right: -22px; }
 .latest-card {
   display: flex; flex-direction: column; gap: 12px; text-align: left; cursor: pointer;
   background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
@@ -318,7 +339,16 @@ button.spin-btn { border: 0; cursor: pointer; }
 .latest-rest { font-family: var(--font-ui); font-size: 15px; color: var(--secondary); }
 .latest-by { font-family: var(--font-ui); font-size: 13px; color: var(--secondary); margin-top: 4px; }
 
-.latest-dots { display: none; }
+/* desktop dots count PAGES; the per-post dots are for phones */
+.latest-dots { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 24px; }
+.latest-dots-cards { display: none; }
+.latest-dot {
+  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.2); transition: width 0.25s ease, background-color 0.25s ease;
+  position: relative;
+}
+.latest-dot::after { content: ""; position: absolute; inset: -12px -6px; } /* bigger tap area */
+.latest-dot-on { width: 24px; background: var(--orange); }
 .modal {
   position: fixed; inset: 0; z-index: 100; background: var(--overlay);
   display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -339,23 +369,20 @@ button.spin-btn { border: 0; cursor: pointer; }
 
 @media (max-width: 900px) {
   /* phones/tablets: swipeable row, the next card peeks in from the right */
+  .latest-wrap { max-width: none; }
+  .latest-arrow, .latest-dots-pages { display: none; }
+  .latest-card-extra { display: flex; }
   .latest-grid {
-    display: flex; gap: 16px; max-width: none;
+    gap: 16px; max-width: none;
     width: calc(100% + 2 * var(--gutter)); margin: 0 calc(-1 * var(--gutter));
     padding: 0 var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory;
     scroll-padding-inline: var(--gutter); -webkit-overflow-scrolling: touch; scrollbar-width: none;
   }
   .latest-grid::-webkit-scrollbar { display: none; }
-  .latest-card { flex: 0 0 min(78%, 300px); scroll-snap-align: start; }
-  .latest-dots { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: -8px; }
-  /* same look as the app's step indicator: 8px dots, active one is a 24x8 orange pill */
-  .latest-dot {
-    width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
-    background: rgba(255, 255, 255, 0.2); transition: width 0.25s ease, background-color 0.25s ease;
-    position: relative;
-  }
-  .latest-dot::after { content: ""; position: absolute; inset: -12px -6px; } /* bigger tap area */
-  .latest-dot-on { width: 24px; background: var(--orange); }
+  .latest-grid .latest-card { flex: 0 0 min(78%, 300px); scroll-snap-align: start; }
+  .latest-grid .latest-card:nth-child(3n + 1) { scroll-snap-align: start; }
+  .latest-dots { margin-top: -8px; }
+  .latest-dots-cards { display: flex; }
 }
 
 /* ---------- stacked footer (legal + claim pages) ---------- */
