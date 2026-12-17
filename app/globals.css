@@ -295,7 +295,7 @@ button.spin-btn { border: 0; cursor: pointer; }
 
 /* ---------- latest posts + video modal ---------- */
 #latest, #worth-it, #restaurants { background: var(--card); }
-.latest-wrap { position: relative; width: 100%; max-width: 1056px; }
+.latest-wrap { position: relative; box-sizing: border-box; width: 100%; max-width: 1176px; padding: 0 60px; } /* 60px each side = room for the arrows, tiles stay 1056 wide */
 /* desktop: a carousel of pages, 3 cards per page; arrows + page dots move it, a trackpad swipe snaps per page */
 .latest-grid {
   width: 100%; display: flex; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory;
@@ -314,9 +314,9 @@ button.spin-btn { border: 0; cursor: pointer; }
 .latest-arrow:hover:not(:disabled) { border-color: var(--orange); }
 .latest-arrow:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .latest-arrow:disabled { opacity: 0.35; cursor: default; }
-.latest-arrow-prev { left: -22px; }
+.latest-arrow-prev { left: 0; }
 .latest-arrow-prev svg { transform: rotate(180deg); }
-.latest-arrow-next { right: -22px; }
+.latest-arrow-next { right: 0; }
 .latest-card {
   display: flex; flex-direction: column; gap: 12px; text-align: left; cursor: pointer;
   background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
@@ -369,7 +369,7 @@ button.spin-btn { border: 0; cursor: pointer; }
 
 @media (max-width: 900px) {
   /* phones/tablets: swipeable row, the next card peeks in from the right */
-  .latest-wrap { max-width: none; }
+  .latest-wrap { max-width: none; padding: 0; }
   .latest-arrow, .latest-dots-pages { display: none; }
   .latest-card-extra { display: flex; }
   .latest-grid {
