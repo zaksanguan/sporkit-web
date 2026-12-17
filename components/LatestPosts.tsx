@@ -35,10 +35,12 @@ export default function LatestPosts({ posts }: { posts: LatestPost[] }) {
     setPage(Math.min(pages - 1, Math.max(0, Math.round(row.scrollLeft / (row.clientWidth + gap)))));
     const cards = Array.from(row.children) as HTMLElement[];
     if (row.scrollLeft + row.clientWidth >= row.scrollWidth - 4) return setActive(cards.length - 1);
+    // phones snap each card to the CENTER of the screen: the lit dot is the card nearest the center
+    const center = row.scrollLeft + row.clientWidth / 2;
     let best = 0;
     cards.forEach((c, i) => {
-      if (Math.abs(c.offsetLeft - parseFloat(getComputedStyle(row).paddingLeft) - row.scrollLeft) <
-          Math.abs(cards[best].offsetLeft - parseFloat(getComputedStyle(row).paddingLeft) - row.scrollLeft)) best = i;
+      if (Math.abs(c.offsetLeft + c.offsetWidth / 2 - center) <
+          Math.abs(cards[best].offsetLeft + cards[best].offsetWidth / 2 - center)) best = i;
     });
     setActive(best);
   };
@@ -46,7 +48,7 @@ export default function LatestPosts({ posts }: { posts: LatestPost[] }) {
     const row = rowRef.current;
     const card = row?.children[i] as HTMLElement | undefined;
     if (!row || !card) return;
-    row.scrollTo({ left: card.offsetLeft - parseFloat(getComputedStyle(row).paddingLeft), behavior: "smooth" });
+    row.scrollTo({ left: card.offsetLeft + card.offsetWidth / 2 - row.clientWidth / 2, behavior: "smooth" });
   };
 
   const goToPage = (n: number) => {

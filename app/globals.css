@@ -376,11 +376,11 @@ button.spin-btn { border: 0; cursor: pointer; }
     gap: 16px; max-width: none;
     width: calc(100% + 2 * var(--gutter)); margin: 0 calc(-1 * var(--gutter));
     padding: 0 var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--gutter); -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
   }
   .latest-grid::-webkit-scrollbar { display: none; }
-  .latest-grid .latest-card { flex: 0 0 min(78%, 300px); scroll-snap-align: start; }
-  .latest-grid .latest-card:nth-child(3n + 1) { scroll-snap-align: start; }
+  /* each card snaps to the center of the screen (the first/last stay at the ends, the browser clamps them) */
+  .latest-grid .latest-card, .latest-grid .latest-card:nth-child(3n + 1) { flex: 0 0 min(78%, 300px); scroll-snap-align: center; }
   .latest-dots { margin-top: -8px; }
   .latest-dots-cards { display: flex; }
 }
