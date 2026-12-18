@@ -13,7 +13,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 300
 
 const BUCKET = 'story-videos'
-const BRAND_VERSION = 'v6' // bump when the end card design changes so old files are rebuilt (v6: card at 130% again, with the poster @username)
+const BRAND_VERSION = 'v7' // bump when the end card or watermark changes so old files are rebuilt (v7: SporkIt watermark bottom-left over the whole clip, issue #94; v6: card at 130% again, with the poster @username)
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ffmpegPath: string = require('ffmpeg-static')
@@ -104,6 +104,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const cardPath = join(dir, 'card.png')
     await copyFile(join(process.cwd(), 'lib/assets/story-end-card.png'), cardPath)
     const outPath = join(dir, 'out.mp4')
+    let watermarkPath: string | undefined
+    try {
+      watermarkPath = join(dir, 'watermark.png')
+      await copyFile(join(process.cwd(), 'lib/assets/story-watermark.png'), watermarkPath)
+    } catch (e) {
+      watermarkPath = undefined
+      console.error('story-video watermark missing (built without it)', id, e) // never block the share over the mark
+    }
     let handleOpt: { path: string; x: number; y: number } | undefined
     if (handle) {
       try {
@@ -115,7 +123,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
     const t1 = Date.now()
-    const info = await brandVideo({ ffmpegPath, inPath, cardPath, outPath, handle: handleOpt })
+    const info = await brandVideo({ ffmpegPath, inPath, cardPath, outPath, handle: handleOpt, watermarkPath })
     lap.encode = Date.now() - t1
 
     const t2 = Date.now()

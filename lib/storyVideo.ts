@@ -7,6 +7,14 @@ export const FADE_SECONDS = 1.0
 export const OUT_W = 720
 export const OUT_H = 1280
 
+// Small SporkIt mark laid over the WHOLE clip (issue #94, Zak Dec 18: bottom-left, 240 px wide in the 1080-wide card space, 75% visible).
+// Positions below are in the 720x1280 output: 48/1080 and 280/1080 of the width scaled down. The PNG already holds a soft shadow so the
+// white letters stay readable on bright frames. Instagram covers roughly the top and bottom 250 px of a 1080x1920 Story: this sits above its reply bar.
+export const WATERMARK_W = 168 // png width in the output (the logo itself is 160 wide, the rest is shadow room)
+export const WATERMARK_X = 28
+export const WATERMARK_BOTTOM = 187
+export const WATERMARK_OPACITY = 0.75
+
 function run(bin: string, args: string[], timeoutMs: number): Promise<{ code: number | null; stderr: string }> {
   return new Promise((resolve, reject) => {
     const p = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'] })
@@ -36,16 +44,24 @@ export async function brandVideo(opts: {
   cardPath: string
   outPath: string
   handle?: { path: string; x: number; y: number }
+  watermarkPath?: string // optional: no file = no mark (the clip is built as before)
 }) {
-  const { ffmpegPath, inPath, cardPath, outPath, handle } = opts
+  const { ffmpegPath, inPath, cardPath, outPath, handle, watermarkPath } = opts
   const { duration, hasAudio } = await probe(ffmpegPath, inPath)
   if (duration < FADE_SECONDS + 0.5) throw new Error('video too short')
   const offset = Math.max(0, duration - FADE_SECONDS).toFixed(3)
   const total = (duration - FADE_SECONDS + FADE_SECONDS + END_CARD_SECONDS).toFixed(3) // clip + card (the fade overlaps)
   const cardLen = (END_CARD_SECONDS + FADE_SECONDS).toFixed(3)
 
+  // Input order: 0 clip, 1 card, [handle], [watermark], [silence].
+  const wmIdx = handle ? 3 : 2
+  const silenceIdx = wmIdx + (watermarkPath ? 1 : 0)
+  const clipLen = duration.toFixed(3)
   const video =
-    `[0:v]scale=${OUT_W}:${OUT_H}:force_original_aspect_ratio=decrease,pad=${OUT_W}:${OUT_H}:(ow-iw)/2:(oh-ih)/2:color=0x0F0F0F,setsar=1,fps=30,format=yuv420p[a];` +
+    `[0:v]scale=${OUT_W}:${OUT_H}:force_original_aspect_ratio=decrease,pad=${OUT_W}:${OUT_H}:(ow-iw)/2:(oh-ih)/2:color=0x0F0F0F,setsar=1,fps=30,format=yuv420p${watermarkPath ? '[base]' : '[a]'};` +
+    (watermarkPath
+      ? `[${wmIdx}:v]scale=${WATERMARK_W}:-1,format=rgba,colorchannelmixer=aa=${WATERMARK_OPACITY}[wm];[base][wm]overlay=${WATERMARK_X}:main_h-overlay_h-${WATERMARK_BOTTOM}:format=auto,format=yuv420p[a];`
+      : '') +
     (handle
       ? `[2:v]format=rgba[h];[1:v][h]overlay=${handle.x}:${handle.y}:format=auto[c];[c]scale=${OUT_W}:${OUT_H},setsar=1,fps=30,format=yuv420p[b];`
       : `[1:v]scale=${OUT_W}:${OUT_H},setsar=1,fps=30,format=yuv420p[b];`) +
@@ -58,9 +74,10 @@ export async function brandVideo(opts: {
     '-i', inPath,
     '-loop', '1', '-framerate', '30', '-t', cardLen, '-i', cardPath,
     ...(handle ? ['-loop', '1', '-framerate', '30', '-t', cardLen, '-i', handle.path] : []),
+    ...(watermarkPath ? ['-loop', '1', '-framerate', '30', '-t', clipLen, '-i', watermarkPath] : []),
     ...(hasAudio ? [] : ['-f', 'lavfi', '-t', total, '-i', 'anullsrc=r=48000:cl=stereo']),
     '-filter_complex', video + audio,
-    '-map', '[v]', '-map', hasAudio ? '[aud]' : `${handle ? 3 : 2}:a`,
+    '-map', '[v]', '-map', hasAudio ? '[aud]' : `${silenceIdx}:a`,
     '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-r', '30',
     '-c:a', 'aac', '-b:a', '128k', '-ar', '48000',
     '-t', total,
