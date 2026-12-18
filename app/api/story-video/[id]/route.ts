@@ -13,7 +13,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 300
 
 const BUCKET = 'story-videos'
-const BRAND_VERSION = 'v7' // bump when the end card or watermark changes so old files are rebuilt (v7: SporkIt watermark bottom-left over the whole clip, issue #94; v6: card at 130% again, with the poster @username)
+const BRAND_VERSION = 'v8' // bump when the end card or watermark changes so old files are rebuilt (v8: watermark 60% visible; v7: SporkIt watermark bottom-left over the whole clip, issue #94; v6: card at 130% again, with the poster @username)
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ffmpegPath: string = require('ffmpeg-static')

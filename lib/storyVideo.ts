@@ -7,13 +7,13 @@ export const FADE_SECONDS = 1.0
 export const OUT_W = 720
 export const OUT_H = 1280
 
-// Small SporkIt mark laid over the WHOLE clip (issue #94, Zak Dec 18: bottom-left, 240 px wide in the 1080-wide card space, 75% visible).
+// Small SporkIt mark laid over the WHOLE clip (issue #94, Zak Dec 18: bottom-left, 240 px wide in the 1080-wide card space, 60% visible).
 // Positions below are in the 720x1280 output: 48/1080 and 280/1080 of the width scaled down. The PNG already holds a soft shadow so the
 // white letters stay readable on bright frames. Instagram covers roughly the top and bottom 250 px of a 1080x1920 Story: this sits above its reply bar.
 export const WATERMARK_W = 168 // png width in the output (the logo itself is 160 wide, the rest is shadow room)
 export const WATERMARK_X = 28
 export const WATERMARK_BOTTOM = 187
-export const WATERMARK_OPACITY = 0.75
+export const WATERMARK_OPACITY = 0.6
 
 function run(bin: string, args: string[], timeoutMs: number): Promise<{ code: number | null; stderr: string }> {
   return new Promise((resolve, reject) => {
