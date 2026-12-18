@@ -4,11 +4,11 @@ import { supabaseAdmin } from '../supabaseAdmin'
 import { googleConfigured, syncGoogleDownloads } from './googlePlayDownloads'
 
 // Apple App Store downloads for the admin Users tab (Dec 12, 2026).
-// Reads Apple's Analytics Reports API ("App Downloads Standard", daily instances), counts only "First-time Download" rows,
+// Reads Apple's Analytics Reports API ("App Downloads Standard", daily instances), counts only "First-time download" rows (Apple's spelling, compared without case),
 // and keeps one number per day in public.admin_store_downloads_daily (SQL: sporkit-app supabase/sql/admin_store_downloads_daily.sql).
 // Env (Vercel, Sensitive): APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_PRIVATE_KEY_B64 (the .p8 file as one base64 line).
 // A key with the Sales role is enough; the one ongoing report request was created once with a temporary Admin key.
-// NOT TESTED against real Apple data yet (Apple had produced no instances on Dec 12): check the first numbers against App Store Connect.
+// Dec 18: first real Apple data read; the type was spelled "First-time download" and was missed by an exact capital-D match (fixed). Per-day sums from the Dec 13-17 instances: Dec 11 = 4, Dec 13 = 3, Dec 16 = 1; compare with App Store Connect.
 const APP_ID = '6813442650'
 const REPORT_NAME = 'App Downloads Standard'
 const API = 'https://api.appstoreconnect.apple.com'
@@ -45,7 +45,7 @@ export function parseDownloads(text: string): Map<string, number> {
   if (iDate < 0 || iType < 0 || iCount < 0) throw new Error('apple report columns not as expected')
   for (const line of lines.slice(1)) {
     const c = line.split(sep).map((x) => x.trim().replace(/^"|"$/g, ''))
-    if (c[iType] !== 'First-time Download') continue
+    if (c[iType]?.toLowerCase() !== 'first-time download') continue // Apple writes "First-time download" (lowercase d, seen Dec 18); compare without case
     const n = Number(c[iCount])
     if (!Number.isFinite(n)) continue
     out.set(c[iDate], (out.get(c[iDate]) ?? 0) + n)
