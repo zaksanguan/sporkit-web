@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['ffmpeg-static'],
   outputFileTracingIncludes: {
     '/api/story-video/\\[id\\]': ['./node_modules/ffmpeg-static/ffmpeg', './lib/assets/story-end-card.png', './lib/assets/story-watermark.png', './lib/assets/plus-jakarta-sans-latin-400.woff'],
+    '/api/cover-frames/\\[id\\]': ['./node_modules/ffmpeg-static/ffmpeg'],
   },
 };
 
