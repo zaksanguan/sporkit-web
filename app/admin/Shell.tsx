@@ -79,7 +79,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
   // Fullest first (percent of limit); cards with no bar sort last, then by title.
   const pct = (c: Snapshot) => (typeof c.detail?.meter?.percent === 'number' ? c.detail.meter.percent : -1)
   const cards: Snapshot[] = snapshots
-    .filter((s) => s.service !== 'checker' && s.service !== 'waiting')
+    .filter((s) => s.service !== 'checker' && s.service !== 'waiting' && s.service !== 'app_failures')
     .sort((a, b) => pct(b) - pct(a) || a.title.localeCompare(b.title))
   const act = cards.filter((c) => c.level === 'act')
   const watch = cards.filter((c) => c.level === 'watch')
@@ -273,7 +273,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
           {reviewSection === 'videos' ? <PendingPage items={pendingVideos} /> : reviewSection === 'nodish' ? <NoDishPanel /> : <ThaiPanel />}
         </>
       ) : (
-        <UsersPanel s={stats} />
+        <UsersPanel s={stats} failures={snapshots.find((x) => x.service === 'app_failures') ?? null} />
       )}
     </div>
   )

@@ -2,6 +2,11 @@ import type { ReactNode } from 'react'
 
 // Icons copied from the approved admin mock (Client tab cards).
 export const USER_ICONS: Record<string, ReactNode> = {
+  failures: (
+    <svg viewBox="0 0 256 256" aria-hidden="true">
+      <path fill="currentColor" d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm-12-80V80a12,12,0,0,1,24,0v52a12,12,0,0,1-24,0Zm28,40a16,16,0,1,1-16-16A16,16,0,0,1,144,172Z" />
+    </svg>
+  ),
   reports: (
     <svg viewBox="0 0 256 256" aria-hidden="true">
       <path fill="currentColor" d="M216.49,79.52l-56-56A12,12,0,0,0,152,20H56A20,20,0,0,0,36,40V216a20,20,0,0,0,20,20H200a20,20,0,0,0,20-20V88A12,12,0,0,0,216.49,79.52ZM160,57l23,23H160ZM60,212V44h76V92a12,12,0,0,0,12,12h48V212Zm112-80a12,12,0,0,1-12,12H96a12,12,0,0,1,0-24h64A12,12,0,0,1,172,132Zm0,40a12,12,0,0,1-12,12H96a12,12,0,0,1,0-24h64A12,12,0,0,1,172,172Z" />

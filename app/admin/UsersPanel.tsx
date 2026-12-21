@@ -3,8 +3,9 @@
 import { CARD_CLASS, StatusPill } from './status'
 import { ClaimsEntry, ClaimsPage } from './ClaimsPanel'
 import { ReportsPage } from './ReportsPanel'
+import { FailuresPage } from './FailuresPage'
 import { USER_ICONS } from './userIcons'
-import type { Level } from './status'
+import type { Level, Snapshot } from './status'
 import type { UserStats } from './userStats'
 import { useState, useTransition } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
@@ -47,13 +48,14 @@ function storeNote(d: UserStats['downloads']): string {
   return `${apple}\n${google}\nApple runs 1-2 days behind, Google 3-7.`
 }
 
-export default function UsersPanel({ s }: { s: UserStats }) {
+export default function UsersPanel({ s, failures }: { s: UserStats; failures: Snapshot | null }) {
   const router = useRouter()
   const pathname = usePathname()
   const [pending, startTransition] = useTransition()
   const [choice, setChoice] = useState<string | null>(null)
   const [claimsOpen, setClaimsOpen] = useState(false)
   const [reportsOpen, setReportsOpen] = useState(false)
+  const [failuresOpen, setFailuresOpen] = useState(false)
   const shown = pending && choice ? choice : String(s.period)
   const waitingCount = s.health.claims + s.health.reports
   const level: Level = s.health.level
@@ -67,6 +69,22 @@ export default function UsersPanel({ s }: { s: UserStats }) {
     <C icon="reports" title="Reports" cap="People reported a video, review, restaurant or user" big={n(s.health.reports)} level={reportsLevel}
        rows={[['Oldest report', days(s.health.reportsOldestDays)]]} onOpen={s.health.reports > 0 ? () => setReportsOpen(true) : undefined} />
   )
+  // App failures: from the checker (Sentry, last 24 hours). Shown here only, it never sends an email.
+  const fItems = failures?.detail?.items
+  const fReadable = !!failures && Array.isArray(fItems)
+  const failuresLevel: Level = failures ? failures.level : 'fine'
+  const crashes = failures?.detail?.rows?.find((r) => r.label === 'Crashes')?.value ?? '0'
+  const failuresCard = !failures ? (
+    <C icon="failures" title="App failures" cap="Things that went wrong in the app, last 24 hours" big="-" rows={[]} note="Not reading yet. The checker has not saved this card." />
+  ) : !fReadable ? (
+    <C icon="failures" title="App failures" cap="Things that went wrong in the app, last 24 hours" big="-" level={failuresLevel}
+       rows={[]} note={'Can\'t read Sentry. ' + (failures.detail?.rows?.[0]?.value ?? '')} />
+  ) : (
+    <C icon="failures" title="App failures" cap="Things that went wrong in the app, last 24 hours" big={failures.value} level={failuresLevel}
+       rows={[['Crashes', crashes]]} note={fItems!.length === 0 ? 'Nothing went wrong in the last 24 hours.' : undefined}
+       onOpen={fItems!.length > 0 ? () => setFailuresOpen(true) : undefined} />
+  )
+  if (failuresOpen && fItems) return <FailuresPage c={failures!} items={fItems} onBack={() => setFailuresOpen(false)} />
   if (reportsOpen) return <ReportsPage items={s.health.reportItems} onBack={() => setReportsOpen(false)} />
   if (claimsOpen) return <ClaimsPage items={s.health.claimItems} onBack={() => setClaimsOpen(false)} />
   return (
@@ -117,10 +135,11 @@ export default function UsersPanel({ s }: { s: UserStats }) {
             </div>
           </div>
           <div className="sec">Requires attention</div>
-          {claimsLevel !== 'fine' || reportsLevel !== 'fine' ? (
+          {claimsLevel !== 'fine' || reportsLevel !== 'fine' || failuresLevel !== 'fine' ? (
             <div className="grid">
               {claimsLevel !== 'fine' ? claimsCard : null}
               {reportsLevel !== 'fine' ? reportsCard : null}
+              {failuresLevel !== 'fine' ? failuresCard : null}
             </div>
           ) : (
             <div className="card summary">
@@ -164,8 +183,9 @@ export default function UsersPanel({ s }: { s: UserStats }) {
               note="Counts uploaded videos only, watched 3 seconds by signed-in people." />
             {claimsLevel === 'fine' ? claimsCard : null}
             {reportsLevel === 'fine' ? reportsCard : null}
+            {failuresLevel === 'fine' ? failuresCard : null}
           </div>
-          <div className="lbl" style={{ marginTop: 14 }}>Coming after launch: page stats, the sign-up funnel and failing screens.</div>
+          <div className="lbl" style={{ marginTop: 14 }}>Coming after launch: page stats and the sign-up funnel.</div>
         </>
       )}
     </div>
