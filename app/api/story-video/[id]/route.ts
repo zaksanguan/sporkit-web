@@ -13,6 +13,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 300
 
 const BUCKET = 'story-videos'
+const BUILD_LIMIT_PER_HOUR = 6 // new story-video builds per person per hour (cached ones are free)
 const BRAND_VERSION = 'v8' // bump when the end card or watermark changes so old files are rebuilt (v8: watermark 60% visible; v7: SporkIt watermark bottom-left over the whole clip, issue #94; v6: card at 130% again, with the poster @username)
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -81,6 +82,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const r = await running
     return 'url' in r ? NextResponse.json(r) : NextResponse.json({ error: r.error }, { status: r.status })
   }
+  // A NEW build is a heavy video encode: each person may start 6 per hour (issue #81). Already-built posts never reach this point.
+  // If the limit check itself cannot run (for example the SQL is not installed yet) the share still works.
+  const { data: allowed, error: limitErr } = await admin.rpc('story_build_allowed', { p_user: me, p_video: id, p_limit: BUILD_LIMIT_PER_HOUR })
+  if (limitErr) console.error('story-video limit check failed (building anyway)', limitErr.message)
+  else if (allowed === false) return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
+
   const job = build()
   inFlight.set(path, job)
   try {
