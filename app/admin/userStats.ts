@@ -79,21 +79,38 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
   const p0 = period === 'all' ? null : now - 2 * period * DAY
   const iso = (ms: number) => new Date(ms).toISOString()
 
+  // One dropped connection must not blank the whole tab: each read is tried up to 3 times, a moment apart.
+  // The error text can be empty on a dropped connection, so the reason falls back to the code or status.
+  const why = (e: any) => e?.message || e?.code || e?.details || (e?.status ? `status ${e.status}` : 'no details (connection dropped?)')
+  async function attempt<T>(table: string, run: () => PromiseLike<{ error: any } & T>): Promise<{ error: any } & T> {
+    let last: ({ error: any } & T) | null = null
+    for (let i = 0; i < 3; i++) {
+      try {
+        const r = await run()
+        if (!r.error) return r
+        last = r
+      } catch (e) {
+        last = { error: e } as { error: any } & T
+      }
+      if (i < 2) await new Promise((res) => setTimeout(res, 300 * (i + 1)))
+    }
+    throw new Error(`${table}: ${why(last?.error)}`)
+  }
   async function count(table: string, col: string, build?: (q: any) => any, from?: number, to?: number): Promise<number> {
-    let q: any = db.from(table).select('*', { count: 'exact', head: true })
-    if (from !== undefined) q = q.gte(col, iso(from))
-    if (to !== undefined) q = q.lt(col, iso(to))
-    if (build) q = build(q)
-    const { count: n, error } = await q
-    if (error) throw new Error(`${table}: ${error.message}`)
-    return n ?? 0
+    const r: any = await attempt(table, () => {
+      let q: any = db.from(table).select('*', { count: 'exact', head: true })
+      if (from !== undefined) q = q.gte(col, iso(from))
+      if (to !== undefined) q = q.lt(col, iso(to))
+      if (build) q = build(q)
+      return q
+    })
+    return r.count ?? 0
   }
   // Read every row in the window, 1000 at a time (the database caps one answer at 1000 rows).
   async function fetchAll(table: string, cols: string, build: (q: any) => any): Promise<{ data: any[] }> {
     const out: any[] = []
     for (let from = 0; from < 20000; from += 1000) {
-      const { data, error } = await build(db.from(table).select(cols)).order('created_at', { ascending: true }).range(from, from + 999)
-      if (error) throw new Error(`${table}: ${error.message}`)
+      const { data } = await attempt<{ data: any[] | null }>(table, () => build(db.from(table).select(cols)).order('created_at', { ascending: true }).range(from, from + 999))
       out.push(...(data ?? []))
       if ((data ?? []).length < 1000) break
     }
@@ -144,8 +161,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
       const out: Flav[] = []
       const ids = Array.from(new Set(videoIds))
       for (let i = 0; i < ids.length; i += 100) {
-        const { data, error } = await db.from('flavor_ratings').select('user_id, video_id, source, sweet_salty, mild_spicy, bland_savory, mellow_sour, light_rich').in('video_id', ids.slice(i, i + 100))
-        if (error) throw new Error(`flavor_ratings: ${error.message}`)
+        const { data } = await attempt<{ data: any[] | null }>('flavor_ratings', () => db.from('flavor_ratings').select('user_id, video_id, source, sweet_salty, mild_spicy, bland_savory, mellow_sour, light_rich').in('video_id', ids.slice(i, i + 100)))
         out.push(...((data ?? []) as Flav[]))
       }
       return out
