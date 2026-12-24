@@ -79,12 +79,12 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
   const p0 = period === 'all' ? null : now - 2 * period * DAY
   const iso = (ms: number) => new Date(ms).toISOString()
 
-  // One dropped connection must not blank the whole tab: each read is tried up to 3 times, a moment apart.
+  // One dropped connection must not blank the whole tab: each read is tried up to 5 times, a little longer apart each time (about 6 s in all).
   // The error text can be empty on a dropped connection, so the reason falls back to the code or status.
   const why = (e: any) => e?.message || e?.code || e?.details || (e?.status ? `status ${e.status}` : 'no details (connection dropped?)')
   async function attempt<T>(table: string, run: () => PromiseLike<{ error: any } & T>): Promise<{ error: any } & T> {
     let last: ({ error: any } & T) | null = null
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       try {
         const r = await run()
         if (!r.error) return r
@@ -92,7 +92,7 @@ export async function loadUserStats(period: Period = 7): Promise<UserStats> {
       } catch (e) {
         last = { error: e } as { error: any } & T
       }
-      if (i < 2) await new Promise((res) => setTimeout(res, 300 * (i + 1)))
+      if (i < 4) await new Promise((res) => setTimeout(res, 600 * (i + 1)))
     }
     throw new Error(`${table}: ${why(last?.error)}`)
   }
