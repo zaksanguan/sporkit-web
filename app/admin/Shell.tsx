@@ -96,7 +96,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
         </span>
         <StatusPill level={c.level} />
       </div>
-      {c.detail?.label ? <div className="lbl cap">{c.detail.label}</div> : null}
+      {c.detail?.label ? <div className="lbl cap">{c.service === 'youtube_videos' ? 'Daily check of live videos' : c.detail.label}</div> : null}
       <div className="numrow">
         <div className="big">{c.value || '-'}</div>
       </div>

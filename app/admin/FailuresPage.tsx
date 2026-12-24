@@ -14,7 +14,6 @@ function when(iso: string): string {
 
 // Details of the App failures card: one row per failure, newest first. Display only: nothing here sends an email or changes data.
 export function FailuresPage({ c, items, onBack }: { c: Snapshot; items: Item[]; onBack: () => void }) {
-  const link = c.detail?.link
   return (
     <div>
       <button className="back" onClick={onBack}>← Back to Users</button>
@@ -44,7 +43,6 @@ export function FailuresPage({ c, items, onBack }: { c: Snapshot; items: Item[];
           </div>
         ))}
       </div>
-      {link ? <div className="lbl" style={{ marginTop: 10 }}><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a></div> : null}
     </div>
   )
 }
