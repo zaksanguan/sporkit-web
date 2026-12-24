@@ -181,6 +181,9 @@ export default function UsersPanel({ s, failures }: { s: UserStats; failures: Sn
             <C icon="viewing" title="Viewing" cap="Views today" big={n(s.viewing.today)}
               rows={[...cmp(s.viewing)]}
               note="Counts uploaded videos only, watched 3 seconds by signed-in people." />
+            <C icon="share" title="Shared to a story" cap="Videos handed to Instagram or Facebook Stories today" big={s.storyShares ? n(s.storyShares.today) : '-'}
+              rows={s.storyShares ? [...cmp(s.storyShares), ['Instagram', n(s.storyShares.instagram)], ['Facebook', n(s.storyShares.facebook)]] : []}
+              note={s.storyShares ? 'Counted when the video is handed over; we cannot see if the story was then posted. Kept 90 days.' : 'Not reading yet. The story-share SQL has not been run.'} />
             {claimsLevel === 'fine' ? claimsCard : null}
             {reportsLevel === 'fine' ? reportsCard : null}
             {failuresLevel === 'fine' ? failuresCard : null}
