@@ -66,7 +66,7 @@ export default function UsersPanel({ s, failures }: { s: UserStats; failures: Sn
   const reportsLevel = s.health.reports > 0 ? lvl(s.health.reportsOldestDays, 1, 3) : 'fine'
   const claimsCard = <ClaimsEntry items={s.health.claimItems} onOpen={() => setClaimsOpen(true)} />
   const reportsCard = (
-    <C icon="reports" title="Reports" cap="People reported a video, review, restaurant or user" big={n(s.health.reports)} level={reportsLevel}
+    <C icon="reports" title="Reports" cap="Reports waiting for review" big={n(s.health.reports)} level={reportsLevel}
        rows={[['Oldest report', days(s.health.reportsOldestDays)]]} onOpen={s.health.reports > 0 ? () => setReportsOpen(true) : undefined} />
   )
   // App failures: from the checker (Sentry, last 24 hours). Shown here only, it never sends an email.
@@ -75,12 +75,12 @@ export default function UsersPanel({ s, failures }: { s: UserStats; failures: Sn
   const failuresLevel: Level = failures ? failures.level : 'fine'
   const crashes = failures?.detail?.rows?.find((r) => r.label === 'Crashes')?.value ?? '0'
   const failuresCard = !failures ? (
-    <C icon="failures" title="App failures" cap="Things that went wrong in the app, last 24 hours" big="-" rows={[]} note="Not reading yet. The checker has not saved this card." />
+    <C icon="failures" title="App failures" cap="Failures, last 24 hours" big="-" rows={[]} note="Not reading yet. The checker has not saved this card." />
   ) : !fReadable ? (
-    <C icon="failures" title="App failures" cap="Things that went wrong in the app, last 24 hours" big="-" level={failuresLevel}
+    <C icon="failures" title="App failures" cap="Failures, last 24 hours" big="-" level={failuresLevel}
        rows={[]} note={'Can\'t read Sentry. ' + (failures.detail?.rows?.[0]?.value ?? '')} />
   ) : (
-    <C icon="failures" title="App failures" cap="Things that went wrong in the app, last 24 hours" big={failures.value} level={failuresLevel}
+    <C icon="failures" title="App failures" cap="Failures, last 24 hours" big={failures.value} level={failuresLevel}
        rows={[['Crashes', crashes]]} note={fItems!.length === 0 ? 'Nothing went wrong in the last 24 hours.' : undefined}
        onOpen={fItems!.length > 0 ? () => setFailuresOpen(true) : undefined} />
   )
@@ -181,7 +181,7 @@ export default function UsersPanel({ s, failures }: { s: UserStats; failures: Sn
             <C icon="viewing" title="Viewing" cap="Views today" big={n(s.viewing.today)}
               rows={[...cmp(s.viewing)]}
               note="Counts uploaded videos only, watched 3 seconds by signed-in people." />
-            <C icon="share" title="Shared to a story" cap="Videos handed to Instagram or Facebook Stories today" big={s.storyShares ? n(s.storyShares.today) : '-'}
+            <C icon="share" title="Shared to a story" cap="Story shares today" big={s.storyShares ? n(s.storyShares.today) : '-'}
               rows={s.storyShares ? [...cmp(s.storyShares), ['Instagram', n(s.storyShares.instagram)], ['Facebook', n(s.storyShares.facebook)]] : []}
               note={s.storyShares ? 'Counted when the video is handed over; we cannot see if the story was then posted. Kept 90 days.' : 'Not reading yet. The story-share SQL has not been run.'} />
             {claimsLevel === 'fine' ? claimsCard : null}
