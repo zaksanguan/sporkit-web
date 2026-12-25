@@ -14,6 +14,7 @@ import UsersPanel from './UsersPanel'
 import ThaiPanel from './ThaiPanel'
 import NoDishPanel from './NoDishPanel'
 import InAppPostsPanel from './InAppPostsPanel'
+import { useInAppNew } from './useInAppNew'
 import type { UserStats } from './userStats'
 import { CARD_CLASS, LOGOS, PLAIN_LOGOS, StatusPill, type Level, type Snapshot } from './status'
 
@@ -48,6 +49,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
   const [group, setGroup] = useState<Group>('all')
   const [view, setView] = useState<'bunny' | 'youtube' | 'places' | 'leftovers' | null>(null)
   const [pending, start] = useTransition()
+  const inAppNew = useInAppNew(tab === 'videos' && reviewSection === 'inapp')
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -165,6 +167,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
           <button className={'tab' + (tab === 'videos' ? ' on' : '')} onClick={() => setTab('videos')}>
             Review
             {pendingVideos.length > 0 ? <span className="bd bd-n" aria-label={`${pendingVideos.length} waiting for review`}>{pendingVideos.length}</span> : null}
+            {inAppNew ? <span className="bd bd-n" aria-label={`${inAppNew} new in-app posts`}>{inAppNew}</span> : null}
           </button>
         </nav>
       </div>
@@ -269,7 +272,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
           <div className="tagchips" role="tablist" aria-label="What to review" style={{ margin: '0 0 12px' }}>
             <button type="button" role="tab" aria-selected={reviewSection === 'videos'} className={'tagchip' + (reviewSection === 'videos' ? ' on' : '')} onClick={() => setReviewSection('videos')}>Seeds{pendingVideos.length > 0 ? ` (${pendingVideos.length})` : ''}</button>
             <button type="button" role="tab" aria-selected={reviewSection === 'nodish'} className={'tagchip' + (reviewSection === 'nodish' ? ' on' : '')} onClick={() => setReviewSection('nodish')}>Dish titles</button>
-            <button type="button" role="tab" aria-selected={reviewSection === 'inapp'} className={'tagchip' + (reviewSection === 'inapp' ? ' on' : '')} onClick={() => setReviewSection('inapp')}>In-app posts</button>
+            <button type="button" role="tab" aria-selected={reviewSection === 'inapp'} className={'tagchip' + (reviewSection === 'inapp' ? ' on' : '')} onClick={() => setReviewSection('inapp')}>In-app posts{inAppNew ? ` (${inAppNew})` : ''}</button>
             <button type="button" role="tab" aria-selected={reviewSection === 'thai'} className={'tagchip' + (reviewSection === 'thai' ? ' on' : '')} onClick={() => setReviewSection('thai')}>Thai translations</button>
           </div>
           {reviewSection === 'videos' ? <PendingPage items={pendingVideos} /> : reviewSection === 'nodish' ? <NoDishPanel /> : reviewSection === 'inapp' ? <InAppPostsPanel /> : <ThaiPanel />}
