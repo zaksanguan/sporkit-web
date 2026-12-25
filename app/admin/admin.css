@@ -205,3 +205,9 @@
 .adm .claimbtns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .adm .claimask{font-size:15px}
 .adm .claimmsg{margin-top:10px;font-size:15px;font-weight:600}
+
+/* In-app posts editor (issue #111) */
+.adm .tagpick textarea{width:100%;min-height:84px;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface-1);color:var(--text-primary);font:inherit;font-size:15px;resize:vertical}
+.adm .tagpick textarea:focus{outline:2px solid #FF8C00;outline-offset:1px}
+.adm .ipedit{margin-top:10px;display:flex;flex-direction:column;gap:12px;width:100%}
+.adm .ipedit .ipactions{display:flex;gap:8px;flex-wrap:wrap}

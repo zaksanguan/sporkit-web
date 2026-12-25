@@ -223,6 +223,35 @@ export async function loadInAppPosts(limit: number): Promise<{ rows: InAppPost[]
   const rows = data as InAppPost[]
   return { rows, total: rows.length > 0 ? Number(rows[0].total) : 0, problem: '' }
 }
+// Edit one in-app post (issue #111, step 2). Server-side function supabase/sql/admin_edit_inapp_post.sql (service role only);
+// every real change is written to admin_post_edits (old and new value). Only these keys are passed on, nothing else.
+// Results: ok | no_change | not_found | not_allowed | invalid | too_long | invalid_tags | bad_cuisine | error.
+export type InAppPatch = {
+  dish?: string
+  dish_cuisine?: string
+  caption?: string
+  cuisine_tags?: string[]
+  protein_tags?: string[]
+  diet_tags?: string[]
+  meal_tags?: string[]
+}
+export async function editInAppPost(videoId: string, patch: InAppPatch): Promise<{ result: string }> {
+  await requireAdmin()
+  if (typeof videoId !== 'string' || !UUID.test(videoId)) return { result: 'not_found' }
+  if (!patch || typeof patch !== 'object') return { result: 'invalid' }
+  const clean: Record<string, unknown> = {}
+  if (typeof patch.dish === 'string') clean.dish = patch.dish.slice(0, 80)
+  if (typeof patch.dish_cuisine === 'string') clean.dish_cuisine = patch.dish_cuisine.slice(0, 40)
+  if (typeof patch.caption === 'string') clean.caption = patch.caption.slice(0, 600)
+  for (const k of ['cuisine_tags', 'protein_tags', 'diet_tags', 'meal_tags'] as const) {
+    const v = patch[k]
+    if (Array.isArray(v)) clean[k] = v.filter((t) => typeof t === 'string').slice(0, 12).map((t) => t.slice(0, 40))
+  }
+  if (Object.keys(clean).length === 0) return { result: 'no_change' }
+  const { data, error } = await supabaseAdmin().rpc('admin_edit_inapp_post', { p_video_id: videoId, p_patch: clean })
+  if (error || typeof data !== 'string') return { result: 'error' }
+  return { result: data }
+}
 export async function setLiveDish(videoId: string, dish: string, cuisine?: string): Promise<{ result: string }> {
   await requireAdmin()
   if (typeof videoId !== 'string' || !UUID.test(videoId)) return { result: 'not_found' }
