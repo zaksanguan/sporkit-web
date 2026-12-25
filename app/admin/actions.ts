@@ -198,6 +198,31 @@ export async function loadNoDish(limit: number): Promise<{ rows: NoDishItem[]; t
   const rows = data as NoDishItem[]
   return { rows, total: rows.length > 0 ? Number(rows[0].total) : 0, problem: '' }
 }
+// The "In-app posts" list in the Review tab (issue #111, step 1: view only). Server-side function
+// supabase/sql/admin_inapp_posts.sql (service role only). It reads posts made inside SporkIt, newest first, never removed ones.
+export type InAppPost = {
+  video_id: string
+  status: string
+  created_at: string
+  thumbnail_url: string | null
+  poster_username: string | null
+  dish_name: string | null
+  restaurant_name: string | null
+  caption: string | null
+  cuisine_tags: string[]
+  protein_tags: string[]
+  diet_tags: string[]
+  meal_tags: string[]
+  total: number
+}
+export async function loadInAppPosts(limit: number): Promise<{ rows: InAppPost[]; total: number; problem: string }> {
+  await requireAdmin()
+  const n = typeof limit === 'number' && limit >= 1 ? Math.min(Math.floor(limit), 200) : 25
+  const { data, error } = await supabaseAdmin().rpc('admin_inapp_posts_list', { p_limit: n, p_offset: 0 })
+  if (error || !Array.isArray(data)) return { rows: [], total: 0, problem: 'The list could not be read. Has supabase/sql/admin_inapp_posts.sql been run?' }
+  const rows = data as InAppPost[]
+  return { rows, total: rows.length > 0 ? Number(rows[0].total) : 0, problem: '' }
+}
 export async function setLiveDish(videoId: string, dish: string, cuisine?: string): Promise<{ result: string }> {
   await requireAdmin()
   if (typeof videoId !== 'string' || !UUID.test(videoId)) return { result: 'not_found' }
