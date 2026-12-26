@@ -264,7 +264,7 @@ export default function LeftoversPage({ c, items, onBack }: { c: Snapshot; items
         <div className="lbl">Files in storage that nothing in the database points to any more. Files younger than 24 hours are never listed. Nothing is deleted unless you press a button and confirm. A deleted file cannot be brought back. The card above updates at the next check.</div>
       </div>
       {items.length === 0 ? (
-        <div className="card"><div className="lbl">No leftover files.</div></div>
+        <div className="card"><div className="lbl">No leftover storage files.</div></div>
       ) : (
         buckets.map((b) => {
           const files = items.filter((i) => i.bucket === b)
