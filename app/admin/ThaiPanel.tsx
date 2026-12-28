@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { loadTranslations } from './actions'
 import TranslationsPage, { type TranslationRow } from './translations/TranslationsPage'
+import Loading from './Loading'
 
 // Thai section of the Review tab: loads the lines when it opens and again after every save or approve.
 export default function ThaiPanel() {
@@ -19,6 +20,6 @@ export default function ThaiPanel() {
 
   useEffect(() => { reload() }, [reload])
 
-  if (!ready) return <div className="sum-l">Loading the Thai lines...</div>
+  if (!ready) return <Loading label="Loading the Thai lines..." />
   return <TranslationsPage rows={rows} problem={problem} onChanged={reload} />
 }
