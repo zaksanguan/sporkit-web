@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from 'react'
 import { listDishes, loadNoDish, setLiveDish, type DishOption, type NoDishItem } from './actions'
+import Loading from './Loading'
 
 // Cuisines a NEW dish can have (same list as supabase/sql/admin_nodish.sql).
 const DISH_CUISINES = ['Thai', 'Japanese', 'Korean', 'Chinese', 'Italian', 'French', 'Western', 'Indian', 'Middle Eastern', 'African', 'Soul Food', 'Fusion', 'Street food', 'Mexican', 'Vietnamese', 'Filipino', 'Mediterranean', 'Other']
@@ -117,7 +118,7 @@ export default function NoDishPanel() {
     reload(limit)
   }
 
-  if (!ready) return <div className="sum-l">Loading the videos with no dish...</div>
+  if (!ready) return <Loading label="Loading the videos with no dish..." />
   return (
     <div>
       <div className="card" style={{ marginBottom: 14 }}>

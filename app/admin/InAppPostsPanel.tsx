@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from 'react'
 import { editInAppPost, listDishes, loadInAppPosts, type DishOption, type InAppPatch, type InAppPost } from './actions'
+import Loading from './Loading'
 
 const PAGE = 25
 const STATUS_WORDS: Record<string, string> = { active: 'Live', pending: 'Still processing', flagged: 'Flagged' }
@@ -177,7 +178,7 @@ export default function InAppPostsPanel() {
     reload(limit)
   }
 
-  if (!ready) return <div className="sum-l">Loading the in-app posts...</div>
+  if (!ready) return <Loading label="Loading the in-app posts..." />
   return (
     <div>
       <div className="card" style={{ marginBottom: 14 }}>

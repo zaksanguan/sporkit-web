@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLogo from './AdminLogo'
+import Loading from './Loading'
 import { logout, refreshNow } from './actions'
 import { adviceFor, topText } from './advice'
 import BunnyPage from './BunnyPage'
@@ -182,7 +183,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
           ) : null}
         </span>
         <span className="rt">
-          <button className={'rf' + (pending ? ' go' : '')} onClick={refresh} disabled={pending} aria-label="Refresh" title="Refresh">
+          <button className="rf" onClick={refresh} disabled={pending} aria-label="Refresh" title="Refresh">
             <svg viewBox="0 0 256 256" aria-hidden="true"><path d={REFRESH} /></svg>
           </button>
           <span>{newest ? `Updated ${ago(now - newest)}` : 'No data yet'}</span>
@@ -191,6 +192,8 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
         </span>
       </div>
 
+      <div className="ld-host">
+      {pending ? <Loading cover label="Refreshing..." /> : null}
       {tab === 'server' && view === 'bunny' && cards.find((x) => x.service === 'bunny') ? (
         (() => {
           const b = cards.find((x) => x.service === 'bunny')!
@@ -280,6 +283,7 @@ export default function Shell({ snapshots, stats, youtube, pending: pendingVideo
       ) : (
         <UsersPanel s={stats} failures={snapshots.find((x) => x.service === 'app_failures') ?? null} />
       )}
+      </div>
     </div>
   )
 }

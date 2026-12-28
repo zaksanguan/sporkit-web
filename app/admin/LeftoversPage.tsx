@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { StatusPill, LOGOS, CARD_CLASS, type Snapshot } from './status'
 import { deleteLeftoverFiles, listBunnyLeftovers, deleteBunnyLeftovers, type BunnyLeftover } from './actions'
+import Loading from './Loading'
 
 // One row from the database function admin_leftover_files (supabase/sql/leftover_files.sql).
 export type LeftoverItem = {
@@ -218,7 +219,7 @@ function BunnySection() {
       ) : null}
       {note ? <div className="lbl ynote" style={{ marginBottom: 10 }}>{note}</div> : null}
       <div className="card">
-        {state === 'loading' ? <div className="lbl">Checking Bunny...</div> : null}
+        {state === 'loading' ? <Loading label="Checking Bunny..." /> : null}
         {state === 'error' ? <div className="lbl">Could not check Bunny right now. Nothing is shown and nothing can be deleted. Try again in a minute.</div> : null}
         {state === 'ready' && wrong ? <div className="lbl ynote">Many videos look unused ({items.length}), which is unusual, so Delete is off. Check Bunny by hand.</div> : null}
         {state === 'ready' && !wrong && items.length === 0 ? <div className="lbl">No leftover Bunny videos.</div> : null}

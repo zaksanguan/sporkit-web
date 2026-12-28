@@ -27,7 +27,7 @@ export default function LoginForm() {
         <span>Authenticator code</span>
         <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required />
       </label>
-      <button className="go-btn" type="submit" disabled={pending}>{pending ? 'Checking...' : 'Sign in'}</button>
+      <button className="go-btn" type="submit" disabled={pending}>{pending ? 'Logging in...' : 'Sign in'}</button>
     </form>
   )
 }
