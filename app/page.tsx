@@ -181,7 +181,7 @@ export default async function Home() {
       {latest.length >= 3 && (
         <section className="section" id="latest">
           <div className="head">
-            <h2>What people are eating</h2>
+            <h2>What sporkers are eating</h2>
             <p>
               Latest dishes worth trying,<br className="br-narrow" /> shared by real people on SporkIt.
             </p>
@@ -347,7 +347,7 @@ export default async function Home() {
       <section className="section section-band" id="restaurants">
         <div className="head">
           <h2>
-            Own a restaurant?<br className="br-narrow" /> Meet your diners
+            Own a restaurant?<br className="br-narrow" /> Meet your sporkers
           </h2>
           <p>
             Claim your restaurant on SporkIt<br className="br-narrow" /> and see how people feel about it,<br className="br-narrow" /> honestly and anonymously.
