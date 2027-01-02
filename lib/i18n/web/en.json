@@ -1,0 +1,93 @@
+{
+  "landing": {
+    "hero": {
+      "title": "Your food diary starts here",
+      "lede": "Discover dishes worth trying. Share your honest verdict.{br:wide} Because every meal has a story.",
+      "tagline": "Worth it? Spork it.",
+      "photoAlt": "A table of dishes on SporkIt",
+      "logoAlt": "SporkIt"
+    },
+    "badges": {
+      "appStoreAlt": "Download on the App Store",
+      "googlePlayAlt": "Get it on Google Play"
+    },
+    "latest": {
+      "title": "What sporkers are eating",
+      "subtitle": "Latest dishes worth trying,{br:narrow} shared by real people on SporkIt."
+    },
+    "what": {
+      "title": "What is Spork<brand>It</brand>?",
+      "body": "SporkIt is a video-first food diary. Watch short videos of real dishes, then spork them: give your honest verdict. Every spork goes into your diary and helps the next person decide where to eat.",
+      "how": "How sporking works"
+    },
+    "steps": {
+      "saveTitle": "Save it",
+      "saveBody": "Spot a place you like? Tap Want to go to save it,{br:steps} or <b>Ate here</b> if you’ve been.",
+      "verdictTitle": "Give your verdict",
+      "verdictBody": "Been there? Tell us honestly:{br:steps} would you go back? Yes or no.",
+      "dishTitle": "Judge the dish",
+      "dishBody": "Was it worth the bite? How did it taste to you?{br:steps} Tell us if you’d order it again."
+    },
+    "sheet": {
+      "restaurant": "Restaurant",
+      "restaurantSub": "What do you think?",
+      "wantTitle": "Want to go",
+      "wantSub": "Save to your favorites",
+      "ateTitle": "Ate here",
+      "ateSub": "Tell us if it was worth it",
+      "ateVoteSub": "Endorse this place",
+      "goBackQuestion": "Would you go back?",
+      "dish": "Dish",
+      "dishSub": "How was this dish?",
+      "ateItTitle": "Ate it",
+      "ateItSub": "Endorse this dish",
+      "orderAgainQuestion": "Would you order it again?",
+      "no": "No, I wouldn’t",
+      "yes": "Yes, I would"
+    },
+    "worth": {
+      "title": "Eat where it’s worth it",
+      "body": "Real dishes, real people, honest verdicts. See what’s worth your time before you sit down.",
+      "honestTitle": "Honest verdicts",
+      "honestBody": "No stars. Rated by who would go back, or order it again.",
+      "seeTitle": "See the dish",
+      "seeBody": "Short videos of the real dish, so you know what you’re ordering.",
+      "feedTitle": "Smart feed",
+      "feedBody": "Pick the dishes you love and they show up first.",
+      "diaryTitle": "Your food diary",
+      "diaryBody": "Every dish and place you’ve sporked, in one diary."
+    },
+    "spin": {
+      "title": "Can’t decide? Spin it.",
+      "body": "Spin the wheel and let SporkIt pick: a place near you, a cuisine, or a dish.",
+      "pillNearby": "Nearby",
+      "pillCuisines": "Cuisines",
+      "pillDishes": "Dishes",
+      "pickCategory": "Pick a category",
+      "spin": "Spin",
+      "wheelAlt1": "The spin wheel with eight cuisines",
+      "wheelAlt2": "The wheel spinning past Indian, Mexican and Thai",
+      "wheelAlt3": "The wheel stopped on Italian",
+      "fate": "Fate is choosing your next meal...",
+      "results": "See results",
+      "youGot": "You got:"
+    },
+    "owners": {
+      "title": "Own a restaurant?{br:narrow} Meet your sporkers",
+      "body": "Claim your restaurant on SporkIt{br:narrow} and see how people feel about it,{br:narrow} honestly and anonymously.",
+      "verifiedTitle": "Get verified",
+      "verifiedBody": "Claim your place and get the green check.",
+      "pageTitle": "Your own page",
+      "pageBody": "A public profile with your videos and reviews.",
+      "feelTitle": "See how sporkers feel",
+      "feelBody": "How many would go back, and which dishes people love.",
+      "editTitle": "Keep it up to date",
+      "editBody": "Edit your hours, tags and address yourself.",
+      "cta": "Claim your restaurant"
+    },
+    "closing": {
+      "title": "Your next meal{br:narrow} is worth it.",
+      "body": "Your food diary starts here."
+    }
+  }
+}
