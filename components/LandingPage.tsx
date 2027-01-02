@@ -6,7 +6,7 @@ import SpinDemo from "@/components/SpinDemo";
 import LatestPosts from "@/components/LatestPosts";
 import SiteFooter from "@/components/SiteFooter";
 import { getLatestPosts } from "@/lib/latestPosts";
-import { getT, rich, type Lang } from "@/lib/i18n/web";
+import { getT, rich, type Lang, type T } from "@/lib/i18n/web";
 import {
   BookmarkIcon,
   CaretIcon,
@@ -18,8 +18,6 @@ import {
 // The hero food photo is optional while the design is being finished:
 // if public/landing/hero.webp is missing the hero simply shows no photo.
 const HERO_PHOTO = fs.existsSync(path.join(process.cwd(), "public/landing/hero.webp"));
-
-type T = (key: string) => string;
 
 function Pills({ t }: { t: T }) {
   const pills = [t("landing.spin.pillNearby"), t("landing.spin.pillCuisines"), t("landing.spin.pillDishes")];
@@ -185,7 +183,7 @@ export default async function LandingPage({ lang }: { lang: Lang }) {
             <h2>{t("landing.latest.title")}</h2>
             <p>{rich(t("landing.latest.subtitle"))}</p>
           </div>
-          <LatestPosts posts={latest} />
+          <LatestPosts posts={latest} lang={lang} />
         </section>
       )}
 
@@ -293,18 +291,19 @@ export default async function LandingPage({ lang }: { lang: Lang }) {
           <h2>{t("landing.spin.title")}</h2>
           <p>{t("landing.spin.body")}</p>
         </div>
-        <SpinDemo />
+        <SpinDemo lang={lang} />
         <div className="wheels">
           <div className="wheel-col">
             <h3>{t("landing.spin.pickCategory")}</h3>
             <Pills t={t} />
-            <SpinWheel label={t("landing.spin.wheelAlt1")} />
+            <SpinWheel lang={lang} label={t("landing.spin.wheelAlt1")} />
             <span className="spin-btn">{t("landing.spin.spin")}</span>
           </div>
           <div className="wheel-col">
             <h3>{t("landing.spin.spin")}</h3>
             <Pills t={t} />
             <SpinWheel
+              lang={lang}
               label={t("landing.spin.wheelAlt2")}
               lit={{ Indian: "hot", Mexican: "warm", Thai: "warm" }}
             />
@@ -314,6 +313,7 @@ export default async function LandingPage({ lang }: { lang: Lang }) {
             <h3>{t("landing.spin.results")}</h3>
             <Pills t={t} />
             <SpinWheel
+              lang={lang}
               label={t("landing.spin.wheelAlt3")}
               lit={{ Italian: "hot" }}
             />
@@ -362,7 +362,7 @@ export default async function LandingPage({ lang }: { lang: Lang }) {
       </section>
 
       {/* FOOTER */}
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </main>
   );
 }

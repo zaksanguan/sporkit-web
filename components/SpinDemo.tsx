@@ -4,6 +4,7 @@
 // Nothing here is real data: the places are invented and the note says so.
 import { useEffect, useRef, useState } from "react";
 import SpinWheel from "@/components/SpinWheel";
+import { getT, itemName, type Lang } from "@/lib/i18n/web";
 
 type Item = { label: string; note?: string };
 type Tab = "Nearby" | "Cuisines" | "Dishes";
@@ -11,14 +12,14 @@ const TABS: Tab[] = ["Nearby", "Cuisines", "Dishes"];
 
 const DATA: Record<Tab, Item[]> = {
   Nearby: [
-    { label: "Baan Noodle", note: "0.4 km away" },
-    { label: "Som Tam Hut", note: "0.6 km away" },
-    { label: "Pizza Alley", note: "0.8 km away" },
-    { label: "Wok Station", note: "1.1 km away" },
-    { label: "Grill House", note: "1.3 km away" },
-    { label: "Taco Cart", note: "1.6 km away" },
-    { label: "Curry Pot", note: "2.0 km away" },
-    { label: "Sushi Corner", note: "2.4 km away" },
+    { label: "Baan Noodle", note: "0.4" },
+    { label: "Som Tam Hut", note: "0.6" },
+    { label: "Pizza Alley", note: "0.8" },
+    { label: "Wok Station", note: "1.1" },
+    { label: "Grill House", note: "1.3" },
+    { label: "Taco Cart", note: "1.6" },
+    { label: "Curry Pot", note: "2.0" },
+    { label: "Sushi Corner", note: "2.4" },
   ],
   Cuisines: [
     { label: "Mexican" },
@@ -42,7 +43,9 @@ const DATA: Record<Tab, Item[]> = {
   ],
 };
 
-export default function SpinDemo() {
+export default function SpinDemo({ lang = "en" }: { lang?: Lang }) {
+  const t = getT(lang);
+  const tr = (k: string) => t(`landing.spin.${k}`);
   const [tab, setTab] = useState<Tab>("Cuisines");
   const [spinning, setSpinning] = useState(false);
   const [current, setCurrent] = useState<number | null>(null); // slice lit "hot"
@@ -109,50 +112,49 @@ export default function SpinDemo() {
 
   return (
     <div className="spin-demo">
-      <div className="pills" role="tablist" aria-label="What to spin for">
-        {TABS.map((t) => (
+      <div className="pills" role="tablist" aria-label={tr("tabsLabel")}>
+        {TABS.map((name) => (
           <button
-            key={t}
+            key={name}
             type="button"
             role="tab"
-            aria-selected={t === tab}
-            className={t === tab ? "pill pill-on" : "pill"}
-            onClick={() => choose(t)}
-            disabled={spinning && t !== tab}
+            aria-selected={name === tab}
+            className={name === tab ? "pill pill-on" : "pill"}
+            onClick={() => choose(name)}
+            disabled={spinning && name !== tab}
           >
-            {t}
+            {tr(name === "Nearby" ? "pillNearby" : name === "Cuisines" ? "pillCuisines" : "pillDishes")}
           </button>
         ))}
       </div>
       <SpinWheel
         labels={items.map((i) => i.label)}
         lit={lit}
-        label={`The spin wheel with eight ${tab.toLowerCase()}`}
+        lang={lang}
+        label={tr(tab === "Nearby" ? "wheelAltNearby" : tab === "Cuisines" ? "wheelAltCuisines" : "wheelAltDishes")}
       />
       <div className="spin-demo-action">
         {spinning ? (
-          <span className="wait-pill">Fate is choosing your next meal...</span>
+          <span className="wait-pill">{tr("fate")}</span>
         ) : (
           <button type="button" className="spin-btn" onClick={spin}>
-            {result ? "Spin again" : "Spin"}
+            {result ? tr("again") : tr("spin")}
           </button>
         )}
       </div>
       <div className="result spin-demo-result" aria-live="polite">
         {result && !spinning && (
           <>
-            <p className="result-label">You got:</p>
+            <p className="result-label">{tr("youGot")}</p>
             <p className="result-value">
-              {result.label}
+              {itemName(t, result.label)}
             </p>
-            {result.note && <p className="result-note">{result.note}</p>}
+            {result.note && <p className="result-note">{t("landing.spin.kmAway", { n: result.note })}</p>}
           </>
         )}
       </div>
       <p className="spin-demo-hint">
-        {tab === "Nearby"
-          ? "Sample places. In the app, this finds real ones near you."
-          : "A demo. In the app, the wheel spins on real dishes and places."}
+        {tab === "Nearby" ? tr("hintNearby") : tr("hintOther")}
       </p>
     </div>
   );

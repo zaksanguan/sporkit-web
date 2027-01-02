@@ -1,3 +1,5 @@
+import { getT, itemName, type Lang } from "@/lib/i18n/web";
+
 // A static picture of the in-app spin wheel (cuisines mode), drawn as SVG.
 // `lit` colours slices: "hot" = bright orange (the pick), "warm" = darker orange (the slices it just passed).
 const CUISINES = ["Mexican", "Thai", "Japanese", "Korean", "Chinese", "Italian", "Vietnamese", "Indian"];
@@ -38,7 +40,8 @@ function polar(r: number, deg: number) {
   return [C + r * Math.cos(a), C + r * Math.sin(a)] as const;
 }
 
-export default function SpinWheel({ lit = {}, label, labels = CUISINES }: { lit?: Lit; label: string; labels?: string[] }) {
+export default function SpinWheel({ lit = {}, label, labels = CUISINES, lang = "en" }: { lit?: Lit; label: string; labels?: string[]; lang?: Lang }) {
+  const t = getT(lang);
   // The centre logo points at the picked slice (straight up while nothing is picked).
   const picked = labels.findIndex((name) => lit[name] === "hot");
   const pointAt = picked >= 0 ? picked * 45 + 22.5 : 0;
@@ -71,7 +74,7 @@ export default function SpinWheel({ lit = {}, label, labels = CUISINES }: { lit?
               transform={`rotate(${rotate} ${tx} ${ty})`}
               style={{ fontFamily: "var(--font-ui)" }}
             >
-              {name}
+              {itemName(t, name)}
             </text>
           </g>
         );

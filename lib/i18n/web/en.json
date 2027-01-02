@@ -70,7 +70,41 @@
       "wheelAlt3": "The wheel stopped on Italian",
       "fate": "Fate is choosing your next meal...",
       "results": "See results",
-      "youGot": "You got:"
+      "youGot": "You got:",
+      "again": "Spin again",
+      "tabsLabel": "What to spin for",
+      "wheelAltNearby": "The spin wheel with eight nearby",
+      "wheelAltCuisines": "The spin wheel with eight cuisines",
+      "wheelAltDishes": "The spin wheel with eight dishes",
+      "hintNearby": "Sample places. In the app, this finds real ones near you.",
+      "hintOther": "A demo. In the app, the wheel spins on real dishes and places.",
+      "kmAway": "{n} km away",
+      "item": {
+        "baan-noodle": "Baan Noodle",
+        "som-tam-hut": "Som Tam Hut",
+        "pizza-alley": "Pizza Alley",
+        "wok-station": "Wok Station",
+        "grill-house": "Grill House",
+        "taco-cart": "Taco Cart",
+        "curry-pot": "Curry Pot",
+        "sushi-corner": "Sushi Corner",
+        "mexican": "Mexican",
+        "thai": "Thai",
+        "japanese": "Japanese",
+        "korean": "Korean",
+        "chinese": "Chinese",
+        "italian": "Italian",
+        "vietnamese": "Vietnamese",
+        "indian": "Indian",
+        "pad-thai": "Pad Thai",
+        "ramen": "Ramen",
+        "pizza": "Pizza",
+        "burger": "Burger",
+        "sushi": "Sushi",
+        "tacos": "Tacos",
+        "som-tam": "Som Tam",
+        "dumplings": "Dumplings"
+      }
     },
     "owners": {
       "title": "Own a restaurant?{br:narrow} Meet your sporkers",
@@ -89,5 +123,30 @@
       "title": "Your next meal{br:narrow} is worth it.",
       "body": "Your food diary starts here."
     }
+  },
+  "footer": {
+    "home": "SporkIt home",
+    "copy": "© 2026 SporkIt. All rights reserved.",
+    "navLabel": "Footer",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "deleteAccount": "Account deletion",
+    "contact": "Contact",
+    "tiktok": "SporkIt on TikTok"
+  },
+  "latestPosts": {
+    "justNow": "Just now",
+    "minAgo": "{n} min ago",
+    "hAgo": "{n} h ago",
+    "dAgo": "{n}d ago",
+    "dishAlt": "A dish on SporkIt",
+    "newPost": "New post",
+    "video": "Video",
+    "prev": "Show previous posts",
+    "next": "Show next posts",
+    "pages": "Show posts {from} to {to}",
+    "card": "Show post {n} of {total}",
+    "close": "Close video",
+    "open": "Open post"
   }
 }

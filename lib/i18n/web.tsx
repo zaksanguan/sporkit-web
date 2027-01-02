@@ -16,9 +16,24 @@ function lookup(tree: Tree, key: string): string | undefined {
 }
 
 // t('landing.hero.title'): the chosen language first, English when a line has no translation yet.
-export function getT(lang: Lang) {
+export type T = (key: string, vars?: Record<string, string | number>) => string
+
+export function getT(lang: Lang): T {
   const tree = (lang === 'th' ? th : en) as Tree
-  return (key: string): string => lookup(tree, key) ?? lookup(en as Tree, key) ?? key
+  return (key, vars) => {
+    const text = lookup(tree, key) ?? lookup(en as Tree, key) ?? key
+    return vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : text
+  }
+}
+
+// Where "home" is in each language.
+export const homePath = (lang: Lang) => (lang === 'th' ? '/th' : '/')
+
+// A wheel slice or sample name (cuisine, dish, invented place) shown in the chosen language.
+export function itemName(t: T, label: string): string {
+  const key = `landing.spin.item.${label.toLowerCase().replace(/[^a-z]+/g, '-')}`
+  const v = t(key)
+  return v === key ? label : v
 }
 
 // A line can hold a few simple marks: {br:wide} {br:narrow} {br:steps} = a line break that only
