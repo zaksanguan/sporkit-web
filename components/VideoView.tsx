@@ -55,16 +55,10 @@ export async function VideoView({ id, lang }: { id: string; lang: Lang }) {
     : (restaurant?.name ?? 'SporkIt')
 
   return (
-    <html lang={lang}>
-      <head>
-        <meta charSet="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet" />
+    <>
         <style dangerouslySetInnerHTML={{ __html: `
           *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-          html, body { background: #0F0F0F; color: #fff; font-family: 'Plus Jakarta Sans', var(--font-google-sans-thai, system-ui), sans-serif; -webkit-font-smoothing: antialiased; }
+          html, body { background: #0F0F0F; color: #fff; font-family: var(--font-jakarta), var(--font-google-sans-thai), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
           .banner { position: sticky; top: 0; z-index: 100; background: #1A1A1A; border-bottom: 1px solid #222; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
           .banner-logo { display: flex; align-items: center; gap: 4px; text-decoration: none; }
           .logo-circle { width: 24px; height: 24px; border-radius: 50%; background: #FF8C00; display: flex; align-items: flex-start; justify-content: center; overflow: visible; flex-shrink: 0; }
@@ -79,8 +73,6 @@ export async function VideoView({ id, lang }: { id: string; lang: Lang }) {
           .sub { font-size: 14px; color: #888; }
           .cta-btn { display: block; background: #FF8C00; color: #0F0F0F; padding: 16px 32px; border-radius: 999px; font-weight: 700; font-size: 17px; text-decoration: none; text-align: center; }
         `}} />
-      </head>
-      <body>
         {/* Sticky banner */}
         <div className="banner">
           <a href="https://sporkitapp.com" className="banner-logo">
@@ -121,7 +113,6 @@ export async function VideoView({ id, lang }: { id: string; lang: Lang }) {
           </div>
 
         </div>
-      </body>
-    </html>
+    </>
   )
 }
