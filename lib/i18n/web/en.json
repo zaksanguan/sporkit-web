@@ -42,8 +42,10 @@
       "ateItTitle": "Ate it",
       "ateItSub": "Endorse this dish",
       "orderAgainQuestion": "Would you order it again?",
-      "no": "No, I wouldn’t",
-      "yes": "Yes, I would"
+      "goBackNo": "No, I wouldn’t",
+      "goBackYes": "Yes, I would",
+      "orderNo": "No, I wouldn’t",
+      "orderYes": "Yes, I would"
     },
     "worth": {
       "title": "Eat where it’s worth it",

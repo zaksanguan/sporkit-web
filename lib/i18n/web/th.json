@@ -40,8 +40,10 @@
       "ateItTitle": "กินแล้ว",
       "ateItSub": "แนะนำเมนูนี้",
       "orderAgainQuestion": "จะสั่งอีกไหม?",
-      "yes": "ใช่ ฉันจะ",
-      "no": "ไม่ ฉันจะไม่"
+      "goBackNo": "ไม่กลับ",
+      "goBackYes": "กลับ",
+      "orderNo": "ไม่สั่ง",
+      "orderYes": "สั่ง"
     },
     "spin": {
       "pillNearby": "ใกล้ฉัน",

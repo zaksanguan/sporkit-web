@@ -236,8 +236,8 @@ export default async function LandingPage({ lang }: { lang: Lang }) {
                 title={t("landing.sheet.ateTitle")}
                 sub={t("landing.sheet.ateVoteSub")}
                 question={t("landing.sheet.goBackQuestion")}
-                no={t("landing.sheet.no")}
-                yes={t("landing.sheet.yes")}
+                no={t("landing.sheet.goBackNo")}
+                yes={t("landing.sheet.goBackYes")}
               />
             </Sheet>
           </div>
@@ -255,8 +255,8 @@ export default async function LandingPage({ lang }: { lang: Lang }) {
                 title={t("landing.sheet.ateItTitle")}
                 sub={t("landing.sheet.ateItSub")}
                 question={t("landing.sheet.orderAgainQuestion")}
-                no={t("landing.sheet.no")}
-                yes={t("landing.sheet.yes")}
+                no={t("landing.sheet.orderNo")}
+                yes={t("landing.sheet.orderYes")}
               />
             </Sheet>
           </div>
