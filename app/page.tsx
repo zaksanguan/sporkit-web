@@ -360,7 +360,7 @@ export default async function Home() {
           <Feature title="Your own page" icon="storefront">
             A public profile with your videos and reviews.
           </Feature>
-          <Feature title="See how diners feel" icon="chart-bar">
+          <Feature title="See how sporkers feel" icon="chart-bar">
             How many would go back, and which dishes people love.
           </Feature>
           <Feature title="Keep it up to date" icon="note-pencil">
