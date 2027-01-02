@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { getT, type Lang } from '@/lib/i18n/web'
 
 // Chat apps (Instagram, Facebook, Messenger, LINE) open links in their own mini browser, or hand
 // them to a plain browser, and neither passes the link on to the SporkIt app. A page cannot tell
@@ -10,7 +11,8 @@ import { useEffect, useState } from 'react'
 const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|Orca-Android|\bLine\//i
 const HOME = 'https://sporkitapp.com'
 
-export default function OpenInApp({ videoId }: { videoId: string }) {
+export default function OpenInApp({ videoId, lang = 'en' }: { videoId: string; lang?: Lang }) {
+  const t = getT(lang)
   const [inApp, setInApp] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -39,7 +41,7 @@ export default function OpenInApp({ videoId }: { videoId: string }) {
   }
 
   if (inApp && !failed) {
-    return <a href={`sporkit://video/${videoId}`} onClick={open} className="banner-btn">Open in SporkIt</a>
+    return <a href={`sporkit://video/${videoId}`} onClick={open} className="banner-btn">{t('video.openInApp')}</a>
   }
-  return <a href={HOME} className="banner-btn">Download SporkIt</a>
+  return <a href={HOME} className="banner-btn">{t('video.download')}</a>
 }

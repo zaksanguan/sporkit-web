@@ -154,5 +154,11 @@
   "meta": {
     "title": "SporkIt — Your food diary starts here",
     "description": "Discover dishes worth trying. Share your honest verdict. Because every meal has a story."
+  },
+  "video": {
+    "openInApp": "Open in SporkIt",
+    "download": "Download SporkIt",
+    "at": " at ",
+    "fallbackDescription": "Your food diary starts here"
   }
 }
