@@ -13,6 +13,20 @@ const jakarta = localFont({
   variable: "--font-jakarta",
 });
 
+// Google Sans, Thai letters only (SIL OFL, from @fontsource/google-sans). Plus Jakarta Sans has no Thai glyphs,
+// so the browser falls through to this font only for Thai characters; English text is unchanged.
+const googleSansThai = localFont({
+  src: [
+    { path: "../app/fonts/google-sans-thai-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../app/fonts/google-sans-thai-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../app/fonts/google-sans-thai-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../app/fonts/google-sans-thai-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  display: "swap",
+  preload: false,
+  variable: "--font-google-sans-thai",
+});
+
 const title = "SporkIt — Your food diary starts here";
 const description =
   "Discover dishes worth trying. Share your honest verdict. Because every meal has a story.";
@@ -44,7 +58,7 @@ export const viewport: Viewport = {
 
 export function SiteRoot({ lang, children }: { lang: "en" | "th"; children: React.ReactNode }) {
   return (
-    <html lang={lang} className={jakarta.variable}>
+    <html lang={lang} className={`${jakarta.variable} ${googleSansThai.variable}`}>
       <body>{children}</body>
     </html>
   );

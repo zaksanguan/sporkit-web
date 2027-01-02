@@ -11,7 +11,7 @@
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.15);
   --inverted: #0F0F0F;
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-ui: var(--font-google-sans-thai), -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
   --gutter: 24px;
   --max: 1200px;
 }
@@ -20,7 +20,7 @@ html { background: var(--bg); color-scheme: dark; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-family: var(--font-jakarta), var(--font-google-sans-thai), system-ui, sans-serif;
   font-size: 16px;
   letter-spacing: -0.048px;
   -webkit-font-smoothing: antialiased;
