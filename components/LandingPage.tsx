@@ -6,7 +6,7 @@ import SpinDemo from "@/components/SpinDemo";
 import LatestPosts from "@/components/LatestPosts";
 import SiteFooter from "@/components/SiteFooter";
 import { getLatestPosts } from "@/lib/latestPosts";
-import { getT, rich, type Lang, type T } from "@/lib/i18n/web";
+import { getT, itemName, rich, type Lang, type T } from "@/lib/i18n/web";
 import {
   BookmarkIcon,
   CaretIcon,
@@ -319,7 +319,7 @@ export default async function LandingPage({ lang }: { lang: Lang }) {
             />
             <div className="result">
               <p className="result-label">{t("landing.spin.youGot")}</p>
-              <p className="result-value">Italian</p>
+              <p className="result-value">{itemName(t, "Italian")}</p>
             </div>
           </div>
         </div>
