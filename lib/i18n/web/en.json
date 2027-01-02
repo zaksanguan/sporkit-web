@@ -22,7 +22,7 @@
     },
     "steps": {
       "saveTitle": "Save it",
-      "saveBody": "Spot a place you like? Tap Want to go to save it,{br:steps} or <b>Ate here</b> if you’ve been.",
+      "saveBody": "Spot a place you like? Tap <b>Want to go</b> to save it,{br:steps} or <b>Ate here</b> if you’ve been.",
       "verdictTitle": "Give your verdict",
       "verdictBody": "Been there? Tell us honestly:{br:steps} would you go back? Yes or no.",
       "dishTitle": "Judge the dish",
