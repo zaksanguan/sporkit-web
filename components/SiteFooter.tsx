@@ -22,6 +22,10 @@ export default function SiteFooter({ narrow, lang = "en" }: { narrow?: number; l
         <a href="/privacy">{t("footer.privacy")}</a>
         <a href="/delete-account">{t("footer.deleteAccount")}</a>
         <a href="mailto:contact@sporkitapp.com">{t("footer.contact")}</a>
+        {/* The other language: each name is written in its own language on purpose. */}
+        <a href={lang === "th" ? "/" : "/th"} hrefLang={lang === "th" ? "en" : "th"} lang={lang === "th" ? "en" : "th"}>
+          {lang === "th" ? "English" : "ไทย"}
+        </a>
       </nav>
       <a
         className="site-footer-tiktok"

@@ -399,3 +399,9 @@ button.spin-btn { border: 0; cursor: pointer; }
   .site-footer.site-footer-narrow { padding: 32px 24px 48px; }
   .site-footer-narrow .site-footer-copy { grid-column: 1 / 4; grid-row: 3; }
 }
+
+/* One-time Thai offer for Thai browsers (English landing page only) */
+.thai-offer { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 10px 16px; background: #1A1A1A; color: rgba(255, 255, 255, 0.85); font-size: 14px; line-height: 1.4; flex-wrap: wrap; }
+.thai-offer a { color: var(--orange); font-weight: 600; text-decoration: none; }
+.thai-offer button { background: none; border: 0; color: rgba(255, 255, 255, 0.55); font: inherit; cursor: pointer; padding: 4px 8px; }
+.thai-offer a:focus-visible, .thai-offer button:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }

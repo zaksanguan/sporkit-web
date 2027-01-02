@@ -148,5 +148,9 @@
     "card": "Show post {n} of {total}",
     "close": "Close video",
     "open": "Open post"
+  },
+  "meta": {
+    "title": "SporkIt — Your food diary starts here",
+    "description": "Discover dishes worth trying. Share your honest verdict. Because every meal has a story."
   }
 }
