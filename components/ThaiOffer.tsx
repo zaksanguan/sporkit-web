@@ -2,7 +2,7 @@
 
 // A small one-time offer for visitors whose browser is set to Thai: "View this page in Thai?".
 // It never redirects on its own and it remembers a "no thanks" on this device.
-// The wording is written in Thai on purpose (it only shows to Thai browsers); draft, to be approved.
+// The wording is written in Thai on purpose (it only shows to Thai browsers); wording approved by Zak Jan 2.
 import { useEffect, useState } from "react";
 
 const KEY = "sporkit_thai_offer_dismissed";
