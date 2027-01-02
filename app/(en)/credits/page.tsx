@@ -54,7 +54,7 @@ export default function CreditsPage() {
           <p>The gesture icons in the SporkIt app (the tips that show how to swipe and tap on a video) are by Jordan Stephensen, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Colors changed.</p>
 
         </div>
-        <SiteFooter narrow={680} />
+        <SiteFooter narrow={680} langLink={false} />
       </body>
     </html>
   )

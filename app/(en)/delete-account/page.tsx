@@ -100,7 +100,7 @@ export default function DeleteAccountPage() {
           </ul>
 
         </div>
-        <SiteFooter narrow={680} />
+        <SiteFooter narrow={680} langLink={false} />
       </body>
     </html>
   )

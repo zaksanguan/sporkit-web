@@ -138,7 +138,7 @@ export default function PrivacyPage() {
           <p>SporkIt is operated by Zak Sanguanshua, Bangkok, Thailand.</p>
 
         </div>
-        <SiteFooter narrow={680} />
+        <SiteFooter narrow={680} langLink={false} />
       </body>
     </html>
   )

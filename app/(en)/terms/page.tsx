@@ -134,7 +134,7 @@ export default function TermsPage() {
           <p>For questions about these Terms, contact us at <a href="mailto:contact@sporkitapp.com">contact@sporkitapp.com</a>.</p>
 
         </div>
-        <SiteFooter narrow={680} />
+        <SiteFooter narrow={680} langLink={false} />
       </body>
     </html>
   )

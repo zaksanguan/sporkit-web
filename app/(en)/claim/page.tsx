@@ -78,7 +78,7 @@ export default async function ClaimPage({ searchParams }: Props) {
           <ClaimForm restaurantId={restaurant?.id ?? null} restaurantName={restaurant?.name ?? ''} appUserId={restaurant ? u : null} />
         )}
       </div>
-      <SiteFooter narrow={560} />
+      <SiteFooter narrow={560} langLink={false} />
     </>
   )
 }

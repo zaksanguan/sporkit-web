@@ -2,7 +2,7 @@ import Image from "next/image";
 import { getT, homePath, type Lang } from "@/lib/i18n/web";
 
 // One footer for the whole site (landing, Terms, Privacy, Account deletion, Claim).
-export default function SiteFooter({ narrow, lang = "en" }: { narrow?: number; lang?: Lang }) {
+export default function SiteFooter({ narrow, lang = "en", langLink = true }: { narrow?: number; lang?: Lang; langLink?: boolean }) {
   const t = getT(lang);
   // `narrow` = stacked layout inside a column of that many px (legal + claim pages).
   return (
@@ -22,10 +22,12 @@ export default function SiteFooter({ narrow, lang = "en" }: { narrow?: number; l
         <a href="/privacy">{t("footer.privacy")}</a>
         <a href="/delete-account">{t("footer.deleteAccount")}</a>
         <a href="mailto:contact@sporkitapp.com">{t("footer.contact")}</a>
-        {/* The other language: each name is written in its own language on purpose. */}
-        <a href={lang === "th" ? "/" : "/th"} hrefLang={lang === "th" ? "en" : "th"} lang={lang === "th" ? "en" : "th"}>
-          {lang === "th" ? "English" : "ไทย"}
-        </a>
+        {/* The other language: each name is written in its own language on purpose. Hidden on pages that have no Thai twin. */}
+        {langLink && (
+          <a href={lang === "th" ? "/" : "/th"} hrefLang={lang === "th" ? "en" : "th"} lang={lang === "th" ? "en" : "th"}>
+            {lang === "th" ? "English" : "ไทย"}
+          </a>
+        )}
       </nav>
       <a
         className="site-footer-tiktok"
