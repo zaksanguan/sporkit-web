@@ -1,8 +1,8 @@
 import { Metadata } from 'next'
-import HlsPlayer from '../../../components/HlsPlayer'
-import OpenInApp from '../../../components/OpenInApp'
-import { supabase } from '../../../lib/supabase'
-import { resolveThumbnail } from '../../../lib/thumbnail'
+import HlsPlayer from '@/components/HlsPlayer'
+import OpenInApp from '@/components/OpenInApp'
+import { supabase } from '@/lib/supabase'
+import { resolveThumbnail } from '@/lib/thumbnail'
 
 type Props = {
   params: Promise<{ id: string }>

@@ -3,7 +3,7 @@
 import { screenOf } from './screenLabels'
 import { useMemo, useState, useTransition } from 'react'
 import { saveTranslation, setTranslationApproved, approveTranslations } from '../actions'
-import { placeholderProblem } from '../../../lib/admin/translations'
+import { placeholderProblem } from '@/lib/admin/translations'
 
 export type TranslationRow = { key: string; text: string; english: string | null; approved: boolean; updated_at: string }
 

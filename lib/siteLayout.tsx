@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import "./globals.css";
+import "../app/globals.css";
 
 // Plus Jakarta Sans (SIL OFL), self-hosted from app/fonts.
 const jakarta = localFont({
   src: [
-    { path: "./fonts/plus-jakarta-sans-latin-400-normal.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/plus-jakarta-sans-latin-600-normal.woff2", weight: "600", style: "normal" },
-    { path: "./fonts/plus-jakarta-sans-latin-800-normal.woff2", weight: "800", style: "normal" },
+    { path: "../app/fonts/plus-jakarta-sans-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../app/fonts/plus-jakarta-sans-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../app/fonts/plus-jakarta-sans-latin-800-normal.woff2", weight: "800", style: "normal" },
   ],
   display: "swap",
   variable: "--font-jakarta",
@@ -42,9 +42,9 @@ export const viewport: Viewport = {
   themeColor: "#0F0F0F",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export function SiteRoot({ lang, children }: { lang: "en" | "th"; children: React.ReactNode }) {
   return (
-    <html lang="en" className={jakarta.variable}>
+    <html lang={lang} className={jakarta.variable}>
       <body>{children}</body>
     </html>
   );

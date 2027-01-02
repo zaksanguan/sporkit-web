@@ -2,7 +2,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import AdminLogo from '../AdminLogo'
 import LoginForm from './LoginForm'
-import { ADMIN_COOKIE, readAdminEnv, verifySessionToken } from '../../../lib/admin/session'
+import { ADMIN_COOKIE, readAdminEnv, verifySessionToken } from '@/lib/admin/session'
 
 export default async function AdminLoginPage() {
   // Already signed in: go straight to the dashboard.

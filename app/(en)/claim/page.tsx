@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
-import SiteFooter from '../../components/SiteFooter'
-import ClaimForm from '../../components/ClaimForm'
-import { supabase } from '../../lib/supabase'
+import SiteFooter from '@/components/SiteFooter'
+import ClaimForm from '@/components/ClaimForm'
+import { supabase } from '@/lib/supabase'
 
 export const metadata: Metadata = {
   title: 'Claim your restaurant — SporkIt',

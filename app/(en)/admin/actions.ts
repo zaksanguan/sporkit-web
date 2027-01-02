@@ -2,11 +2,11 @@
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { supabaseAdmin } from '../../lib/supabaseAdmin'
-import { verifyTotp } from '../../lib/admin/totp'
-import { fetchPlaceDetails, findCandidates, hasKey } from '../../lib/admin/googlePlaces'
-import { placeholderProblem } from '../../lib/admin/translations'
-import { ADMIN_COOKIE, createSessionToken, readAdminEnv, requireAdmin, safeEqual } from '../../lib/admin/session'
+import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { verifyTotp } from '@/lib/admin/totp'
+import { fetchPlaceDetails, findCandidates, hasKey } from '@/lib/admin/googlePlaces'
+import { placeholderProblem } from '@/lib/admin/translations'
+import { ADMIN_COOKIE, createSessionToken, readAdminEnv, requireAdmin, safeEqual } from '@/lib/admin/session'
 
 const MAX_FAILS = 8            // wrong tries in the window below, counted for the whole page (one admin)
 const WINDOW_MIN = 15

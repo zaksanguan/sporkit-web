@@ -1,5 +1,5 @@
-import { supabaseAdmin } from '../../lib/supabaseAdmin'
-import { loadStoreDownloads, type StoreDownloads } from '../../lib/admin/appleDownloads'
+import { supabaseAdmin } from '@/lib/supabaseAdmin'
+import { loadStoreDownloads, type StoreDownloads } from '@/lib/admin/appleDownloads'
 
 // Numbers for the Users tab, read live from our own tables (service role, server only). Bangkok days.
 // Period choices for the Users tab: 7, 30 or 90 days, or all time (no previous period then).

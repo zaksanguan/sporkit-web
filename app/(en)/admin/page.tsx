@@ -1,5 +1,5 @@
-import { requireAdmin } from '../../lib/admin/session'
-import { supabaseAdmin } from '../../lib/supabaseAdmin'
+import { requireAdmin } from '@/lib/admin/session'
+import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import Shell from './Shell'
 import { loadUserStats, parsePeriod } from './userStats'
 import type { Snapshot } from './status'
